@@ -20,6 +20,17 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Fixed
+
+- **The service hung instead of recovering after a DirectML failure.** On
+  2026-11-28 a DirectML call failed, the engine guard rebuilt the session, and
+  the warm-up on the new session never returned: it held the DirectML Run
+  lock, every search waited on it until the request threads ran out, and
+  `/health` stopped answering, so `start-recall.ps1` would not replace it. The
+  hook got no context for three days. A watchdog now ends the process when one
+  embedding call runs for 60 s (a call normally takes ~0.1 s) and logs it as
+  `give-up` in `serve.log`; the next session starts a clean service.
+
 ## [0.4.2] - 2026-11-27
 
 ### Added
