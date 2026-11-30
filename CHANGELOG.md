@@ -20,6 +20,11 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Added
+
+- Library metadata for 30 more books (mostly Python, data and security); 255
+  in total.
+
 ### Fixed
 
 - **The service hung instead of recovering after a DirectML failure.** On
@@ -30,6 +35,9 @@ version is 0.x, a minor release may contain breaking changes; they are marked
   hook got no context for three days. A watchdog now ends the process when one
   embedding call runs for 60 s (a call normally takes ~0.1 s) and logs it as
   `give-up` in `serve.log`; the next session starts a clean service.
+- Year of *Pandas Brain Teasers* (2021): The Pragmatic Bookshelf prints the
+  year the EPUB was generated in every page footer; the first printing on the
+  title page is used instead.
 
 ## [0.4.2] - 2026-11-27
 
