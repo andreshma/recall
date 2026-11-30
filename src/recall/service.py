@@ -680,6 +680,62 @@ def make_handler(searcher, token: str, port_ref: list, info: dict, guard: Engine
     )
 
 
+class HangWatchdog:
+    """End the process when an embedding call hangs instead of failing.
+
+    Why: at 02:40 on 2026-11-28 a DirectML call failed, EngineGuard rebuilt the
+    session, and the warm-up on the new session never returned. That call held
+    the DirectML Run lock, every later search waited on it until the request
+    threads ran out, and ``/health`` stopped answering. ``start-recall.ps1`` saw
+    a live process that did not answer and, by design, did not start another:
+    the hook had no context for three days. EngineGuard handles errors; a native
+    call that never returns raises nothing and cannot be cancelled from Python.
+
+    A daemon thread reads ``searcher.emb.busy_since`` (set around each Run) and,
+    once one call has run for ``limit_s``, logs it and calls ``exit`` (default
+    ``os._exit``). The next SessionStart finds no live process and starts a
+    clean service. A Run normally takes ~0.1 s, the warm-up a few seconds.
+    """
+
+    def __init__(
+        self,
+        searcher,
+        *,
+        limit_s: float = 60.0,
+        period_s: float = 5.0,
+        exit=os._exit,
+        log=log_error,
+        clock=time.monotonic,
+    ):
+        self.searcher, self.limit_s, self.period_s = searcher, limit_s, period_s
+        self.exit, self.log, self.clock = exit, log, clock
+        self._stop = threading.Event()
+
+    def check(self) -> bool:
+        """Exit (and return True) if the current Run has gone on for ``limit_s``."""
+        since = getattr(self.searcher.emb, "busy_since", None)
+        if since is None:
+            return False
+        busy = self.clock() - since
+        if busy < self.limit_s:
+            return False
+        self.log("give-up", RuntimeError(f"an embedding call has hung for {busy:.0f} s; exiting"))
+        self.exit(3)
+        return True
+
+    def start(self) -> HangWatchdog:
+        threading.Thread(target=self._loop, name="recall-hang-watchdog", daemon=True).start()
+        return self
+
+    def stop(self) -> None:
+        self._stop.set()
+
+    def _loop(self) -> None:
+        while not self._stop.wait(self.period_s):
+            if self.check():
+                return
+
+
 def warm_up(searcher) -> None:
     """Embed queries of several lengths before announcing the service.
 
@@ -766,6 +822,7 @@ def serve(
         guard = EngineGuard(
             searcher, rebuild=lambda: from_config(cfg, "query"), give_up=lambda: srv_box[0].shutdown(), warm=warm_up
         )
+        HangWatchdog(searcher).start()
     searcher.background_reload = True
     warm_up(searcher)
     if cfg.get("search", {}).get("hub_prior", True) and hasattr(searcher, "set_hub_reference"):
