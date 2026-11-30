@@ -10,6 +10,7 @@ from contextlib import nullcontext
 from types import SimpleNamespace
 
 import numpy as np
+import pytest
 
 from recall.embedder import OnnxEmbedder
 from recall.service import HangWatchdog
@@ -80,9 +81,7 @@ def test_embedder_marks_busy_only_while_running():
     emb._sess, emb._out, emb._run_guard, emb.busy_since, emb.dim = Sess(), 0, nullcontext(), None, 4
     emb._encode = lambda texts, max_len, width=None: (np.zeros((1, 2), np.int64), np.ones((1, 2), np.int64))
     emb._feed = lambda ii, am: {}
-    try:
+    with pytest.raises(RuntimeError, match="device removed"):
         emb._run(["x"], 8)
-    except RuntimeError:
-        pass
     assert seen and seen[0] is not None  # set during Run
     assert emb.busy_since is None  # cleared even when Run fails
