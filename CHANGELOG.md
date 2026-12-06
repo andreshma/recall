@@ -24,6 +24,7 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 - Library metadata for 30 more books (mostly Python, data and security); 255
   in total.
+  The hook threshold, re-measured on the 73,531-chunk index, stays at 0.76.
 
 ### Fixed
 
