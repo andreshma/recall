@@ -166,9 +166,12 @@ These are the residual risks recorded in the STRIDE tables above. They are accep
 
 ## Review
 
-Last reviewed on 2026-11-09, for the 0.3.0 release, together with the second red-team pass
-([ADVERSARIAL_REVIEW.md](ADVERSARIAL_REVIEW.md#review-of-2026-11-09)) and the audit of the same date
-([audits/](../audits/README.md)).
+Last reviewed on 2026-12-07, for 0.4.4, with the 360 audit of the same date: invisible and control
+characters stripped from every passage, `recall_books_read` limited to `book/file.md` inside a library
+root, passage bodies indented so book text cannot forge a header, and the launcher replacing a hung
+service only when its command line is a recall service. Previous review: 2026-11-09, for 0.3.0, with the
+second red-team pass ([ADVERSARIAL_REVIEW.md](ADVERSARIAL_REVIEW.md#review-of-2026-11-09)) and the audit
+of that date ([audits/](../audits/README.md)).
 
 Review it again when a change touches one of the boundaries above — the service's authentication or the
 `/proof` handshake, the hook's or the MCP tool's output and its sanitizer, the model identity, or the

@@ -8,10 +8,10 @@ report a vulnerability.
 
 | Version | Security fixes |
 |---|---|
-| 0.3.x | Yes |
-| < 0.3 | No — upgrade to the latest 0.3 release |
+| 0.4.x | Yes |
+| < 0.4 | No — upgrade to the latest 0.4 release |
 
-recall is pre-1.0: fixes land on `main` and in the next 0.3.x release.
+recall is pre-1.0: fixes land on `main` and in the next 0.4.x release.
 
 ## Reporting a vulnerability
 

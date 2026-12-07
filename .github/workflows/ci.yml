@@ -120,8 +120,8 @@ jobs:
   security:
     name: supply-chain (SCA)
     runs-on: windows-latest
-    # Advisory: surfaces known vulnerabilities without blocking unrelated changes.
-    continue-on-error: true
+    # Blocking: the branch rules require this check, and GOVERNANCE.md lists it
+    # among the ones a merge needs (it was marked advisory while being required).
     defaults:
       run:
         shell: bash
