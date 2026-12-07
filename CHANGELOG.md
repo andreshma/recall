@@ -26,6 +26,11 @@ version is 0.x, a minor release may contain breaking changes; they are marked
   in total.
   The hook threshold, re-measured on the 73,531-chunk index, stays at 0.76.
 
+### Security
+
+- Dev tools: `filelock` 4.3.3 (was 4.2.9, 30 CVEs fixed in 4.3.0), a transitive
+  dependency of `pip-audit`; recall does not use it at runtime.
+
 ### Fixed
 
 - **The service hung instead of recovering after a DirectML failure.** On
