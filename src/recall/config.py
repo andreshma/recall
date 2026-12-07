@@ -72,6 +72,11 @@ DEFAULTS: dict[str, Any] = {
         # ES->EN cross the prototype measured that it made things worse (R@5 0.90 vs 1.00).
         "fts_weight_same_lang": 0.25,
         "fts_weight_cross_lang": 0.02,
+        # A window whose language is under this share of the index skips its FTS query:
+        # its matches would be almost all cross-language (weight above) and the
+        # query still costs ~70 ms per window (measured 2026-12-07; 25 of 73,531
+        # chunks are Spanish).
+        "fts_min_lang_share": 0.02,
         "candidates": 100,
         # The service reloads the index at most every N s (see search.py).
         "min_reload_s": 30.0,

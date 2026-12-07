@@ -65,3 +65,34 @@ def test_adjusted_scores_win_and_pending_entries_are_not_scored():
     assert sr.top_score({"scores": [0.7], "adj": [None, None]}) == 0.7
     s = sr.summarize([{"decision": "below-threshold", "best": 0.7, "scores": [0.7], "adj": [0.69], "ms": 500}])
     assert s["adjusted"] == 1 and s["would_inject_at"][0.70] == 0
+
+
+def test_timeouts_and_phases_are_reported(tmp_path):
+    log = tmp_path / "shadow.log"
+    rows = [
+        {
+            "ts": "2026-12-07T09:00:00",
+            "decision": "below-threshold",
+            "ms": 600,
+            "pre_ms": 2,
+            "proof_ms": 10,
+            "srv_ms": 580,
+            "srv_t": {"emb": 300, "fts": 200, "win": 4},
+            "scores": [0.7],
+            "best": 0.7,
+        },
+        {
+            "ts": "2026-12-07T09:01:00",
+            "decision": "service-unavailable",
+            "err": "TimeoutError",
+            "ms": 1510,
+            "pre_ms": 1,
+            "proof_ms": 12,
+        },
+        {"ts": "2026-12-07T09:02:00", "decision": "skip-trivial"},
+    ]
+    log.write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+    s = sr.summarize(sr.read_rows(log))
+    assert s["attempted"] == 2 and s["timeouts"] == {"n": 1, "share": 0.5}
+    assert s["latency_all_ms"]["max"] == 1510 and s["latency_ms"]["max"] == 600
+    assert s["phases_ms"]["srv_fts"]["p50"] == 200 and s["phases_ms"]["proof_ms"]["max"] == 12

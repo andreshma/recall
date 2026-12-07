@@ -21,6 +21,26 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Performance
+
+- Hook searches timed out 20 % of the time (service search p50 889 ms): the
+  deadline stopped only the embedding of more windows. It now also skips the
+  FTS query of the windows left, and a window whose language is under 2 % of
+  the index (`search.fts_min_lang_share`; 25 of 73,531 chunks are Spanish)
+  skips its FTS query, whose matches would carry the 0.02 cross-language
+  weight. On the 120 labeled queries R@5 and MRR are unchanged (1.00, 0.90 /
+  0.93) and the search p50 drops from 0.73 s to 0.34 s (CPU).
+
+### Added
+
+- Per-phase search timings (`emb`, `vec`, `fts`, `rows`, `snip`, windows):
+  returned by `/search`, logged by the hook as `srv_t`, and written to
+  `serve.log` as `slow-search` for searches over 1 s (never the query text).
+- `tools/shadow_report.py` reports timeouts, latency including them, and
+  per-phase percentiles.
+- Under `pythonw` the service's warnings go to `serve-stderr.log`, and startup
+  failures are logged in `serve.log`.
+
 ### Security
 
 - Invisible and control characters (zero-width spaces, bidirectional

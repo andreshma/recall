@@ -626,6 +626,7 @@ value and record it on the next `recall index`.
 | `model` | `index_providers`, `query_providers` | index: `DmlExecutionProvider`, `CPUExecutionProvider`; query: same (one fixed shape on DirectML, ADR 0010) | ONNX Runtime providers, in order. `DmlExecutionProvider:N` puts DXGI adapter N first; other adapters (0–3) and then CPU are tried if it cannot start (§5). |
 | `model` | `batch_size` | 32 | Indexing batch. |
 | `search` | `fts_weight_same_lang`, `fts_weight_cross_lang` | 0.25, 0.02 | Lexical weight in RRF when query and chunk share a language / don't. |
+| `search` | `fts_min_lang_share` | 0.02 | A query window whose language is under this share of the index skips its FTS query (its matches would be cross-language). |
 | `search` | `rrf_k`, `vec_weight`, `candidates`, `min_reload_s` | 60, 1.0, 100, 30 | Fusion and reload tuning. |
 | `search` | `query_window_tokens`, `query_max_windows`, `query_window_overlap` | 0 (off), 6, 5 | Split a longer query into windows of at most N tokens, one model call each, fused by sum (ADR 0008). Use 32 with embeddinggemma-2 on DirectML. |
 | `search` | `hub_prior` | true | Compute the per-chunk hub prior and return it as `hub` on every hit (ADR 0011). |

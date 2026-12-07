@@ -27,7 +27,8 @@ repository.
 | `config.json` | you (optional) | Overrides of the code defaults ([USAGE §10](USAGE.md#10-configuration)). |
 | `service.json` | `recall serve` | Port, token and pid of the running service. Never paste it anywhere. |
 | `start.log` | `start-recall.ps1` | Why the service was or was not started at session start. |
-| `serve.log` | `recall serve` | Search errors by exception type (never the query), engine rebuilds. |
+| `serve.log` | `recall serve` | Search errors by exception type (never the query), engine rebuilds, startup failures, and `slow-search` lines (searches over 1 s with their phase times). |
+| `serve-stderr.log` | `recall serve` | Warnings the service prints (CPU fallback, reload errors); `pythonw` has no console. |
 | `shadow.log` (+ `.1`…) | `recall_hook.py` | One line per prompt: hash, scores, decision. Never the prompt text. |
 | `pages.sqlite3` | `tools/build_pages.py` | Optional line → printed page map. |
 | `hub_ref.npz` | `recall serve` | Cached reference vectors of the hub prior (ADR 0011). |
@@ -76,7 +77,8 @@ with no output. What it decided is in `shadow.log`:
 | `inject` | Active mode: passages were added to the prompt. |
 
 Each searched entry also carries `ms` (total) split into `pre_ms` (hook setup), `proof_ms`
-(the `/proof` round trip) and `srv_ms` (search time reported by the service); a
+(the `/proof` round trip) and `srv_ms` (search time reported by the service, with its phases in
+`srv_t`: `emb`, `vec`, `fts`, `rows`, `snip`, windows `win`, FTS queries run `fts_n` and skipped `fts_skip`); a
 `service-unavailable` entry keeps the parts that finished, so a timeout shows where the time went.
 
 | Situation | Go to |

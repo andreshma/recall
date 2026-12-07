@@ -69,10 +69,23 @@ def top_score(row: dict) -> float | None:
     return best[0] if best else None
 
 
+def _pct(values: list) -> dict | None:
+    """p50 / p95 / max of numbers, or None."""
+    v = sorted(x for x in values if isinstance(x, (int, float)))
+    return {"p50": statistics.median(v), "p95": v[int(0.95 * (len(v) - 1))], "max": v[-1]} if v else None
+
+
 def summarize(rows: list[dict]) -> dict:
     scored = [r for r in rows if top_score(r) is not None]
     ms = [r["ms"] for r in scored if isinstance(r.get("ms"), (int, float))]
     best = sorted(top_score(r) for r in scored)
+    # Searches that reached the service, including the ones the hook gave up on:
+    # latency over scored entries alone hides the timeouts (censored at 1.5 s).
+    tried = [r for r in rows if r.get("decision") == "service-unavailable" or r in scored]
+    timeouts = [r for r in tried if r.get("err") == "TimeoutError"]
+    phases = {k: _pct([r.get(k) for r in tried]) for k in ("pre_ms", "proof_ms", "srv_ms")}
+    for k in ("emb", "vec", "fts", "rows", "snip", "win"):
+        phases[f"srv_{k}"] = _pct([(r.get("srv_t") or {}).get(k) for r in tried])
     return {
         "total": len(rows),
         "decisions": dict(Counter(r.get("decision", "?") for r in rows).most_common()),
@@ -81,6 +94,10 @@ def summarize(rows: list[dict]) -> dict:
         "latency_ms": {"p50": statistics.median(ms), "p95": sorted(ms)[int(0.95 * (len(ms) - 1))], "max": max(ms)}
         if ms
         else None,
+        "attempted": len(tried),
+        "timeouts": {"n": len(timeouts), "share": round(len(timeouts) / len(tried), 3) if tried else None},
+        "latency_all_ms": _pct([r.get("ms") for r in tried]),
+        "phases_ms": {k: v for k, v in phases.items() if v},
         "best_quantiles": {q: best[int(q / 100 * (len(best) - 1))] for q in (10, 25, 50, 75, 90)} if best else None,
         "would_inject_at": {t: sum(b >= t for b in best) for t in THRESHOLDS},
         "top_paths": Counter(p for r in scored for p in (r.get("paths") or [])).most_common(10),

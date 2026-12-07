@@ -420,13 +420,17 @@ class Searcher:
         snippet_chars: int | None = None,
         snippet_top: int = 3,
         deadline: float | None = None,
+        timings: dict | None = None,
     ) -> list[dict]:
         """Search one or more phrasings (e.g. ES and EN) and fuse them.
 
         With ``query_window_tokens`` in the config, a longer query is split
         into windows that are searched as separate phrasings. ``deadline``
-        (``time.perf_counter()``) stops embedding windows once passed; the
-        first one is always embedded.
+        (``time.perf_counter()``) stops embedding windows once passed (the
+        first one is always embedded) and skips the FTS query of the windows
+        left (their vector ranking still counts). ``timings``, if given,
+        receives milliseconds per phase (``emb``, ``vec``, ``fts``, ``rows``,
+        ``snip``), ``win`` (windows searched) and ``fts_n`` / ``fts_skip``.
 
         With several queries, each chunk keeps its best score and its best
         cosine across all of them. Returns up to ``k`` dicts deduplicated by
@@ -452,6 +456,8 @@ class Searcher:
             hub = self.hub if self.hub is not None and len(self.hub) == len(ids) else None
         if not len(ids):
             return []
+        tm: dict = {}
+        t_phase = time.perf_counter()
         # How windows reach the model depends on where queries run: on CPU all
         # windows go in ONE call, 2-3x faster than one call per window (measured
         # 2026-11-13, identical vectors, ADR 0009); on DirectML each window is
@@ -479,6 +485,10 @@ class Searcher:
                 vecs.append(self.emb.embed([format_query(self.emb, w)], "query"))
             wins = wins[: len(vecs)]
             qv = np.vstack(vecs)
+        tm["emb"], t_phase = time.perf_counter() - t_phase, time.perf_counter()
+        tm["win"], fts_s, fts_n, fts_skip = len(wins), 0.0, 0, 0
+        share = self._lang_share(lang)
+        min_share = float(self.cfg.get("fts_min_lang_share", 0.0))
         with self._lock:
             cos_all = V @ qv.T  # n x windows
             mask = None
@@ -515,7 +525,16 @@ class Searcher:
                         continue
                     acc[int(p)] = acc.get(int(p), 0.0) + self.cfg["vec_weight"] / (kk + r + 1)
                     via.setdefault(int(p), set()).add("vec")
-                for r, rid in enumerate(self._fts(w, ncand, allowed)):
+                if (deadline is not None and time.perf_counter() > deadline) or (
+                    qlang != "und" and share.get(qlang, 0.0) < min_share
+                ):
+                    fts_skip += 1
+                    continue
+                t_fts = time.perf_counter()
+                fts_rows = self._fts(w, ncand, allowed)
+                fts_s += time.perf_counter() - t_fts
+                fts_n += 1
+                for r, rid in enumerate(fts_rows):
                     p = pos.get(rid)
                     if p is None or (mask is not None and not mask[p]):
                         continue
@@ -528,6 +547,9 @@ class Searcher:
                     if v > best_score.get(p, -1.0):
                         best_score[p] = v
             ranked = sorted(best_score, key=lambda p: (-best_score[p], -best_cos[p]))
+            tm["vec"] = time.perf_counter() - t_phase - fts_s
+            tm["fts"], tm["fts_n"], tm["fts_skip"] = fts_s, fts_n, fts_skip
+            t_phase = time.perf_counter()
             stale = False
             out: list[dict] = []
             seen: set[tuple[str, str]] = set()
@@ -577,11 +599,27 @@ class Searcher:
                 )
                 if len(out) >= k:
                     break
+        tm["rows"], t_phase = time.perf_counter() - t_phase, time.perf_counter()
         if stale:
             self.refresh(force=True)
         if snippet_chars:
             self._add_snippets(out, full, int(snippet_chars), int(snippet_top))
+        tm["snip"] = time.perf_counter() - t_phase
+        if timings is not None:
+            timings.update({k: (int(v * 1000) if isinstance(v, float) else v) for k, v in tm.items()})
         return out
+
+    def _lang_share(self, lang) -> dict[str, float]:
+        """Share of chunks per language in the current snapshot (cached per snapshot)."""
+        key = id(lang)
+        cached = getattr(self, "_share_cache", None)
+        if cached is not None and cached[0] == key:
+            return cached[1]
+        values, counts = np.unique(np.asarray(lang), return_counts=True)
+        total = max(int(counts.sum()), 1)
+        share = {str(v): int(c) / total for v, c in zip(values, counts, strict=True)}
+        self._share_cache = (key, share)
+        return share
 
     def _add_snippets(self, hits: list[dict], queries: list[str], width: int, top: int) -> None:
         """``snippet``: the ~``width``-character window sharing the most terms with the query.

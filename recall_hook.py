@@ -389,6 +389,9 @@ def query_service(
             resp = json.loads(http_request(port, "POST", "/search", timeout, body, headers))
             if timings is not None and isinstance(resp.get("ms"), int):
                 timings["srv_ms"] = resp["ms"]
+            if timings is not None and isinstance(resp.get("t"), dict):
+                # per-phase search times (emb, vec, fts, rows, snip, win...)
+                timings["srv_t"] = {k: v for k, v in resp["t"].items() if isinstance(v, int)}
             box["hits"] = resp["hits"]
         except Exception as e:  # re-raised on the main thread
             box["err"] = e
