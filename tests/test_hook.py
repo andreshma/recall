@@ -138,6 +138,17 @@ def test_a_timeout_still_logs_how_far_it_got(home, monkeypatch):
     assert entry["decision"] == "service-unavailable" and entry["proof_ms"] == 12 and "srv_ms" not in entry
 
 
+def test_link_check_is_linear_on_adversarial_input():
+    import time
+
+    evil = "http://" + "!http://" * 20000 + "\x00 x"
+    t = time.perf_counter()
+    assert not hook.is_link_only(evil)
+    assert not hook.is_link_only("http://" * 200 + " x")  # took ~1 s at 28 repeats with the old regex
+    assert hook.is_link_only("http://" + "!http://" * 20000)
+    assert time.perf_counter() - t < 0.5
+
+
 def test_a_link_with_a_question_is_still_searched():
     assert not hook.is_trivial("revisa https://example.com/saga y dime si la saga compensa bien los pasos", 20)
 

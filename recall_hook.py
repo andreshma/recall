@@ -68,7 +68,18 @@ COMMAND = re.compile(r"^\s*[/!#]")
 # A prompt that is only links (a pasted PR or issue URL): nothing to search for.
 # Searching it matched words in the URL ("recall" in a PR link injected an
 # unrelated "Print the recall" passage, 2026-12-06).
-URL_ONLY = re.compile(r"^\s*(?:<?https?://\S+>?\s*)+$", re.I)
+# Checked word by word: a single pattern over the whole prompt
+# ("(?:https?://\S+\s*)+") backtracks exponentially on "http://!http://..."
+# (CodeQL py/redos), and the hook runs on every prompt.
+URL_WORD = re.compile(r"<?https?://\S+", re.I)
+
+
+def is_link_only(prompt: str) -> bool:
+    """True if every word of the prompt is a link (and there is at least one)."""
+    words = prompt.split()
+    return bool(words) and all(URL_WORD.fullmatch(w) for w in words)
+
+
 # Mechanical requests (git, files, editing): with 126 books they match real
 # books -- "haz commit..." scores cosine 0.608 against Pro Git, above
 # legitimate queries (0.548) -- and a cosine threshold alone cannot separate them
@@ -111,7 +122,7 @@ def load_hook_config(state: str) -> dict:
 def is_trivial(prompt: str, min_chars: int) -> bool:
     """True for prompts not worth a search."""
     p = prompt.strip()
-    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or bool(URL_ONLY.match(p))
+    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or is_link_only(p)
 
 
 def is_mechanical(prompt: str) -> bool:
