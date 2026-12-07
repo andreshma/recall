@@ -274,6 +274,8 @@ $py = 'C:\Users\<user>\source\repos\recall\.venv\Scripts\python.exe'
 & $py -I -m recall index --dml-device 1  # pick the DirectML adapter
 & $py -I -m recall index --cpu           # CPU only
 & $py -I -m recall index --root D:\books\md --limit-files 3    # quick trial
+& $py -I -m recall index --rechunk      # re-chunk every file after a chunking change
+& $py -I -m recall check                # library quality gate only (sizes, metadata, invisible chars)
 ```
 
 - **Incremental.** Same size and mtime → the file is not read. Otherwise its
@@ -305,6 +307,18 @@ $py = 'C:\Users\<user>\source\repos\recall\.venv\Scripts\python.exe'
   (`providers`, `device_id`). **Upgrading from 0.2:** the old default was
   `DmlExecutionProvider:1`; a machine that relied on adapter 1 being first
   must now set it in `config.json`.
+- **Quality gate** ([ADR 0013](adr/0013-library-quality-gate.md)). Before
+  embedding, `recall index` checks the books it has not indexed yet (all of them
+  with `--rebuild` or `--rechunk`): a book directory with no indexable chapter
+  or with less than 40 KB of Markdown is an error and stops the run (`--allow-small`
+  overrides it for a genuinely short book); a book missing from `books_meta.json`
+  or carrying invisible characters is a warning. `recall check` runs it over the
+  whole library.
+- **Re-chunking.** A change in how chapters are chunked (0.4.4: code blocks keep
+  their lines and their `#` comments are no longer headings) only applies to
+  files read again. `recall index --rechunk` re-reads every file; chunks whose
+  embedded input did not change keep their vectors, so only the changed ones are
+  embedded (about 20,000 of 73,531 for the 0.4.4 change, several hours on a GPU).
 - **Missing root.** A configured root that does not exist keeps its indexed
   files, is reported as `root not found`, and makes `recall index` exit 1
   (§4).
@@ -779,7 +793,8 @@ Remove-Item "$env:LOCALAPPDATA\recall" -Recurse -Force
 
 | Command | What it does |
 |---|---|
-| `recall index [--rebuild] [--root DIR]... [--limit-files N] [--dml-device N] [--cpu]` | Index the library (incremental by default). |
+| `recall index [--rebuild] [--rechunk] [--allow-small] [--root DIR]... [--limit-files N] [--dml-device N] [--cpu]` | Index the library (incremental by default) after the quality gate. |
+| `recall check` | Library quality gate over every book (empty or tiny books, missing metadata, invisible characters); exits 1 on errors. |
 | `recall search QUERY... [-k 5] [--text]` | Search with one or more phrasings (e.g. Spanish and English); uses the service if alive, else in-process. |
 | `recall serve` | Run the local search service (blocks). |
 | `recall mcp` | Run the stdio MCP server. |

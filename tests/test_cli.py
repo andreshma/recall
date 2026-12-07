@@ -25,12 +25,12 @@ def _json_out(capsys):
 
 
 def test_index_status_search_eval(home, library, fake_model, capsys, tmp_path):
-    assert cli.main(["index", "--root", str(library)]) == 0
+    assert cli.main(["index", "--allow-small", "--root", str(library)]) == 0
     rep = _json_out(capsys)
     assert rep["added"] > 0 and rep["chunks_embedded"] > 0 and not rep["errors"]
 
     # Second pass: incremental, nothing is embedded again.
-    assert cli.main(["index", "--root", str(library)]) == 0
+    assert cli.main(["index", "--allow-small", "--root", str(library)]) == 0
     assert _json_out(capsys)["chunks_embedded"] == 0
 
     assert cli.main(["status"]) == 0
@@ -74,10 +74,10 @@ def test_index_flags_choose_providers(home, library, monkeypatch, capsys):
         return HashEmbedder()
 
     monkeypatch.setattr(E, "from_config", fake)
-    assert cli.main(["index", "--root", str(library), "--cpu", "--limit-files", "1"]) == 0
+    assert cli.main(["index", "--allow-small", "--root", str(library), "--cpu", "--limit-files", "1"]) == 0
     assert seen["providers"] == ["CPUExecutionProvider"]
     assert _json_out(capsys)["added"] == 1
-    cli.main(["index", "--root", str(library), "--dml-device", "1"])
+    cli.main(["index", "--allow-small", "--root", str(library), "--dml-device", "1"])
     assert seen["providers"][0] == "DmlExecutionProvider:1"
 
 

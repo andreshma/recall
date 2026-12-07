@@ -21,6 +21,24 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Added
+
+- Library quality gate (ADR 0013): before embedding, `recall index` stops on
+  books with no indexable chapter or under 40 KB of Markdown (failed
+  conversions; `--allow-small` overrides) and warns about books missing from
+  `books_meta.json` or carrying invisible characters. `recall check` runs it
+  over the whole library.
+- `recall index --rechunk` re-chunks every file after a chunking change,
+  re-embedding only the chunks whose text changed.
+
+### Changed
+
+- Chunking keeps fenced code blocks whole, with their line breaks, and no
+  longer reads `# comment` lines inside them as headings (bogus sections in
+  citations); a long block is split at line boundaries and the overlap between
+  chunks starts at a line. Existing chunks change only when re-indexed
+  (`--rechunk`).
+
 ### Fixed
 
 - A live service that stopped answering was never replaced: `start-recall.ps1`

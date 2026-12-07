@@ -140,8 +140,15 @@ class Indexer:
         self.chunking = {**CHUNK_DEFAULTS, **(chunking or {})}
         self.identity = index_identity(embedder.identity, self.chunking)
 
-    def run(self, collections: dict, *, rebuild: bool = False, limit_files: int | None = None) -> Report:
-        """Index ``collections``; with ``rebuild``, delete everything first."""
+    def run(
+        self, collections: dict, *, rebuild: bool = False, rechunk: bool = False, limit_files: int | None = None
+    ) -> Report:
+        """Index ``collections``; with ``rebuild``, delete everything first.
+
+        ``rechunk`` re-reads and re-chunks every file even if it did not change
+        (after a change in the chunking code): chunks whose embedded input is the
+        same keep their vectors, so only the changed ones are embedded again.
+        """
         t0 = time.perf_counter()
         rep = Report()
         con = store.open_rw(self.db)
@@ -159,11 +166,11 @@ class Indexer:
             for p, sf in sorted(found.items()):
                 st = os.stat(p)
                 old = known.get(p)
-                if old and old[2] == st.st_size and old[3] == st.st_mtime_ns:
+                if old and old[2] == st.st_size and old[3] == st.st_mtime_ns and not rechunk:
                     rep.unchanged += 1
                     continue
                 digest = sha256_file(p)
-                if old and old[1] == digest:
+                if old and old[1] == digest and not rechunk:
                     con.execute("update files set mtime_ns=?, size=? where path=?", (st.st_mtime_ns, st.st_size, p))
                     rep.unchanged += 1
                     continue
