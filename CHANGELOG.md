@@ -21,6 +21,19 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Changed
+
+- MCP passages show the best-matching ~1,500-character excerpt of each chunk
+  (marked `excerpt`) instead of its first 1,500 characters, keep the line breaks
+  of code (each body line indented, so book text cannot pass for a header), and
+  give the source as `book/file.md` instead of an absolute Windows path.
+
+### Added
+
+- MCP tool `recall_books_read`: the lines around a passage (up to ~6,000
+  characters), only for a `book/file.md` inside a configured library root, with
+  the same sanitizing as search results.
+
 ### Fixed
 
 - Memory under pressure: an index reload streams the rows into a preallocated

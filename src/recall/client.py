@@ -71,9 +71,13 @@ def search(
     collections: list[str] | None = None,
     timeout: float = 10.0,
     filters: dict | None = None,
+    snippet_chars: int | None = None,
+    snippet_top: int = 3,
 ) -> list[dict]:
-    """``POST /search``; returns the list of hits."""
-    body = {"queries": queries, "k": k}
+    """``POST /search``; returns the list of hits (with ``snippet`` if ``snippet_chars``)."""
+    body: dict = {"queries": queries, "k": k}
+    if snippet_chars:
+        body["snippet_chars"], body["snippet_top"] = snippet_chars, snippet_top
     if collections:
         body["collections"] = collections
     if filters:

@@ -22,7 +22,7 @@ two ways:
 | `recall index` | Chunks the `.md` files and stores text + vector in SQLite (incremental). |
 | `recall serve` | Local service with the model loaded (127.0.0.1, Bearer token). |
 | `recall_hook.py` | Before every Claude Code prompt, searches and injects ≤ 3 passages (shadow mode by default). |
-| `recall mcp` | MCP tool `recall_books_search` for Claude Code and Desktop, with topic and year filters. |
+| `recall mcp` | MCP tools `recall_books_search` (with topic and year filters) and `recall_books_read` (the lines around a passage, only `book/file.md` inside the library) for Claude Code and Desktop. |
 | `data/books_meta.json` | Year (from the copyright page), edition, format and topics of each book. |
 | `tools/build_pages.py` | Markdown line → printed PDF page map, to cite "p. 199". |
 | `experiments/` | Index with another model or chunking without touching production, and compare. |
