@@ -20,6 +20,12 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Changed
+
+- The MCP server's instructions and tool description give the library size
+  from the metadata file instead of a hand-written "~148 books", which went
+  stale as the library grew; Python and UX are listed among the topics.
+
 ### Added
 
 - Library metadata for 30 more books (mostly Python, data and security); 255
