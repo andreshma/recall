@@ -1,4 +1,4 @@
-"""CLI: ``recall index | search | serve | mcp | status | eval``."""
+"""CLI: ``recall index | check | search | serve | mcp | status | eval``."""
 
 from __future__ import annotations
 
@@ -36,14 +36,105 @@ def cmd_index(a) -> int:
     if a.cpu:
         cfg["model"]["index_providers"] = ["CPUExecutionProvider"]
     config.ensure_home()
+    issues = _library_issues(cfg, colls, only_new=not (a.rebuild or a.rechunk))
+    blocked = sorted({i.book_id for i in issues if i.severity == "error"})
+    if blocked and not a.allow_small:
+        print(
+            f"recall index: not indexing; {len(blocked)} book(s) look like failed conversions: "
+            f"{', '.join(blocked)}. Fix them or pass --allow-small.",
+            file=sys.stderr,
+        )
+        return 2
+    if a.rebuild or a.rechunk:
+        backup = backup_index(config.db_path())
+        if backup:
+            print(f"recall index: backup of the previous index at {backup}", file=sys.stderr)
     emb = from_config(cfg, "index")
     provs = getattr(emb, "providers", None)  # the Embedder protocol does not require it
     print(f"recall index: providers {provs}, db {config.db_path()}", file=sys.stderr)
     rep = Indexer(config.db_path(), emb, chunking=cfg.get("chunking")).run(
-        colls, rebuild=a.rebuild, limit_files=a.limit_files
+        colls, rebuild=a.rebuild, rechunk=a.rechunk, limit_files=a.limit_files
     )
     print(json.dumps(asdict(rep), ensure_ascii=False, indent=1))
     return 1 if rep.errors else 0
+
+
+#: Dated index backups kept next to the index (older ones are deleted).
+KEEP_BACKUPS = 2
+
+
+def backup_index(db: Path) -> Path | None:
+    """Copy ``db`` to ``index.sqlite3.bak-YYYYMMDD-HHMMSS`` before a rebuild or re-chunk.
+
+    ``--rebuild`` deletes every chunk in place: a failure halfway (out of memory,
+    a crash) left hours of GPU work and the calibration evidence of ADR 0011 gone.
+    The copy uses SQLite's backup API, so it is consistent even while the
+    service reads the index. Returns the path, or None if there is no index.
+    """
+    import sqlite3
+    import time
+
+    if not db.is_file():
+        return None
+    dst = db.with_name(f"{db.name}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
+    src = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+    try:
+        out = sqlite3.connect(dst)
+        try:
+            src.backup(out)
+        finally:
+            out.close()
+    finally:
+        src.close()
+    old = sorted(db.parent.glob(f"{db.name}.bak-*"))[:-KEEP_BACKUPS]
+    for p in old:
+        try:
+            p.unlink()
+        except OSError:
+            continue  # an old copy still open or locked: pruned on the next backup
+    return dst
+
+
+def _indexed_books(db: Path) -> set[str]:
+    """Book ids already in the index (empty if there is none yet)."""
+    if not db.exists():
+        return set()
+    from . import store
+
+    try:
+        con = store.open_ro(db)
+        try:
+            return {r[0] for r in con.execute("select distinct book_id from files")}
+        finally:
+            con.close()
+    except Exception:  # an unreadable index is reported by the indexer itself
+        return set()
+
+
+def _library_issues(cfg: dict, colls: dict, only_new: bool) -> list:
+    """Run the library quality gate (``recall.library_check``) and print what it finds."""
+    from . import library_check, metadata
+    from .indexer import discover
+
+    found, _ = discover(colls)
+    roots = [r for c in colls.values() for r in (c.get("roots") or [])]
+    dirs = library_check.book_dirs(roots)
+    books = None
+    if only_new:
+        books = (dirs | {sf.book_id for sf in found.values()}) - _indexed_books(config.db_path())
+    issues = library_check.check(found, metadata.load(cfg.get("metadata_file")), books=books, dirs=dirs)
+    if issues:
+        print(library_check.format_issues(issues), file=sys.stderr)
+    return issues
+
+
+def cmd_check(a) -> int:
+    """Check the whole library (sizes, metadata, invisible characters); exit 1 on errors."""
+    cfg = config.load()
+    issues = _library_issues(cfg, cfg["collections"], only_new=False)
+    errors = sum(i.severity == "error" for i in issues)
+    print(json.dumps({"errors": errors, "warnings": len(issues) - errors}))
+    return 1 if errors else 0
 
 
 def _searcher(cfg):
@@ -135,11 +226,24 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("index", help="index the books (incremental)")
     p.add_argument("--rebuild", action="store_true", help="delete the index and rebuild it")
+    p.add_argument(
+        "--rechunk",
+        action="store_true",
+        help="re-chunk every file (after a chunking change); unchanged chunks keep their vectors",
+    )
     p.add_argument("--root", action="append", help="books root (repeatable, in precedence order)")
     p.add_argument("--limit-files", type=int, help="process at most N new/changed files")
     p.add_argument("--dml-device", type=int, help="DirectML adapter (0, 1...) used for embedding")
     p.add_argument("--cpu", action="store_true", help="embed on CPU only")
+    p.add_argument(
+        "--allow-small",
+        action="store_true",
+        help="index books that the quality gate flags as too small (a real short book)",
+    )
     p.set_defaults(fn=cmd_index)
+    sub.add_parser("check", help="check the library (book sizes, metadata, invisible characters)").set_defaults(
+        fn=cmd_check
+    )
     p = sub.add_parser("search", help="search the index")
     p.add_argument("query", nargs="+", help="one or more phrasings of the query (ES and EN)")
     p.add_argument("-k", type=int, default=5, help="number of results (default 5)")

@@ -22,7 +22,7 @@ two ways:
 | `recall index` | Chunks the `.md` files and stores text + vector in SQLite (incremental). |
 | `recall serve` | Local service with the model loaded (127.0.0.1, Bearer token). |
 | `recall_hook.py` | Before every Claude Code prompt, searches and injects ≤ 3 passages (shadow mode by default). |
-| `recall mcp` | MCP tool `recall_books_search` for Claude Code and Desktop, with topic and year filters. |
+| `recall mcp` | MCP tools `recall_books_search` (with topic and year filters) and `recall_books_read` (the lines around a passage, only `book/file.md` inside the library) for Claude Code and Desktop. |
 | `data/books_meta.json` | Year (from the copyright page), edition, format and topics of each book. |
 | `tools/build_pages.py` | Markdown line → printed PDF page map, to cite "p. 199". |
 | `experiments/` | Index with another model or chunking without touching production, and compare. |
@@ -274,6 +274,8 @@ $py = 'C:\Users\<user>\source\repos\recall\.venv\Scripts\python.exe'
 & $py -I -m recall index --dml-device 1  # pick the DirectML adapter
 & $py -I -m recall index --cpu           # CPU only
 & $py -I -m recall index --root D:\books\md --limit-files 3    # quick trial
+& $py -I -m recall index --rechunk      # re-chunk every file after a chunking change
+& $py -I -m recall check                # library quality gate only (sizes, metadata, invisible chars)
 ```
 
 - **Incremental.** Same size and mtime → the file is not read. Otherwise its
@@ -305,6 +307,27 @@ $py = 'C:\Users\<user>\source\repos\recall\.venv\Scripts\python.exe'
   (`providers`, `device_id`). **Upgrading from 0.2:** the old default was
   `DmlExecutionProvider:1`; a machine that relied on adapter 1 being first
   must now set it in `config.json`.
+- **Backup before rebuilding.** `--rebuild` and `--rechunk` first copy the
+  index to `index.sqlite3.bak-YYYYMMDD-HHMMSS` next to it (SQLite backup API,
+  consistent while the service reads it); the two newest copies are kept. To
+  restore one: stop the service (pid in `service.json`), replace
+  `index.sqlite3` with the copy, delete `index.sqlite3-wal` and
+  `index.sqlite3-shm`, and run `start-recall.ps1`.
+- **Out of memory.** On a DirectML or numpy out-of-memory error, `recall index`
+  halves its batch size and retries (down to 1); if it still fails, free memory
+  (or reboot: the GPU memory may be held by a crashed process) or use `--cpu`.
+- **Quality gate** ([ADR 0013](adr/0013-library-quality-gate.md)). Before
+  embedding, `recall index` checks the books it has not indexed yet (all of them
+  with `--rebuild` or `--rechunk`): a book directory with no indexable chapter
+  or with less than 40 KB of Markdown is an error and stops the run (`--allow-small`
+  overrides it for a genuinely short book); a book missing from `books_meta.json`
+  or carrying invisible characters is a warning. `recall check` runs it over the
+  whole library.
+- **Re-chunking.** A change in how chapters are chunked (0.4.4: code blocks keep
+  their lines and their `#` comments are no longer headings) only applies to
+  files read again. `recall index --rechunk` re-reads every file; chunks whose
+  embedded input did not change keep their vectors, so only the changed ones are
+  embedded (about 20,000 of 73,531 for the 0.4.4 change, several hours on a GPU).
 - **Missing root.** A configured root that does not exist keeps its indexed
   files, is reported as `root not found`, and makes `recall index` exit 1
   (§4).
@@ -626,6 +649,7 @@ value and record it on the next `recall index`.
 | `model` | `index_providers`, `query_providers` | index: `DmlExecutionProvider`, `CPUExecutionProvider`; query: same (one fixed shape on DirectML, ADR 0010) | ONNX Runtime providers, in order. `DmlExecutionProvider:N` puts DXGI adapter N first; other adapters (0–3) and then CPU are tried if it cannot start (§5). |
 | `model` | `batch_size` | 32 | Indexing batch. |
 | `search` | `fts_weight_same_lang`, `fts_weight_cross_lang` | 0.25, 0.02 | Lexical weight in RRF when query and chunk share a language / don't. |
+| `search` | `fts_min_lang_share` | 0.02 | A query window whose language is under this share of the index skips its FTS query (its matches would be cross-language). |
 | `search` | `rrf_k`, `vec_weight`, `candidates`, `min_reload_s` | 60, 1.0, 100, 30 | Fusion and reload tuning. |
 | `search` | `query_window_tokens`, `query_max_windows`, `query_window_overlap` | 0 (off), 6, 5 | Split a longer query into windows of at most N tokens, one model call each, fused by sum (ADR 0008). Use 32 with embeddinggemma-2 on DirectML. |
 | `search` | `hub_prior` | true | Compute the per-chunk hub prior and return it as `hub` on every hit (ADR 0011). |
@@ -778,7 +802,8 @@ Remove-Item "$env:LOCALAPPDATA\recall" -Recurse -Force
 
 | Command | What it does |
 |---|---|
-| `recall index [--rebuild] [--root DIR]... [--limit-files N] [--dml-device N] [--cpu]` | Index the library (incremental by default). |
+| `recall index [--rebuild] [--rechunk] [--allow-small] [--root DIR]... [--limit-files N] [--dml-device N] [--cpu]` | Index the library (incremental by default) after the quality gate. |
+| `recall check` | Library quality gate over every book (empty or tiny books, missing metadata, invisible characters); exits 1 on errors. |
 | `recall search QUERY... [-k 5] [--text]` | Search with one or more phrasings (e.g. Spanish and English); uses the service if alive, else in-process. |
 | `recall serve` | Run the local search service (blocks). |
 | `recall mcp` | Run the stdio MCP server. |

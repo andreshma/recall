@@ -26,9 +26,8 @@ directly: `tools/verify_index.py` (integrity) and `experiments/evaluate.py`
 `pyproject.toml` sets `addopts = "-m 'not model' -p no:cacheprovider"`, so a
 plain `pytest` never runs the slow tests.
 
-The unit suite has 238 tests and the model suite 14 (measured with
-`pytest --collect-only`, Windows, all PowerShell editions installed; a few
-tests skip elsewhere). Both need recall importable under `python -I` (the
+The unit suite has about 300 tests and the model suite 14 (`pytest --collect-only`
+gives the current count; a few tests skip outside Windows). Both need recall importable under `python -I` (the
 editable install of [USAGE §2.1](USAGE.md#21-virtual-environment)).
 
 CI also runs the unit suite with coverage; locally that needs the dev tools, hash-locked in
@@ -96,6 +95,14 @@ The fixtures in `tests/conftest.py` keep every unit test hermetic:
 | `test_verify_index.py` | `tools/verify_index.py` passes a good index and flags corrupted ones. |
 | `test_engine_guard.py` | The service recreates the model session on an ONNX Runtime error (or two failures in a row), retries once, rebuilds once under concurrent failures, gives up (503 on `/health`) when the rebuild fails or the model identity changes, never gives up on a request that fails deterministically, releases replaced sessions, and logs to `serve.log` without query text. |
 | `test_cli.py` | `recall index` (incremental, `--cpu`, `--dml-device`, `--limit-files`), `status`, `search` without the service and `eval` with an empty language group, all with the hash embedder. |
+| `test_hub.py` | Hub prior: per-chunk closeness to the reference prompts, the cached reference, `hub` on hits and the hook's adjusted threshold (ADR 0011). |
+| `test_hang_watchdog.py` | The service exits when one embedding call hangs past its limit; `busy_since` is set only during a Run. |
+| `test_invisible.py` | Invisible and control characters (every Unicode Cf/Cc code point) never reach a passage, a chunk or the hook's output. |
+| `test_search_timings.py` | Per-phase timings, the deadline and rare-language skips of the FTS query, slow-search logging, stderr under `pythonw`. |
+| `test_library_check.py` | The quality gate flags empty and tiny books, missing metadata and invisible characters, and stops `recall index`; code blocks chunk whole. |
+| `test_memory.py` | Streaming snapshot load, the MCP fallback on CPU released when idle, the indexer halving its batch on out-of-memory. |
+| `test_mcp_read.py` | Best-window passages with code lines and short paths; `recall_books_read` refuses anything outside `book/file.md` in a root. |
+| `test_large_index.py` | Search phases on a synthetic 75,000-chunk index (no model), and the deadline skipping FTS. |
 
 ### Model suite (`-m model`)
 
@@ -114,6 +121,7 @@ give a false failure.
 | `test_regression_data.py` | Retrieval on 20 queries (10 EN, 10 ES) about the data books added on 2026-11-06 stays at or above its floors. |
 | `test_model_resilience.py` | A real DirectML session that starts failing (simulated lost device) is recreated by the service's guard and returns the same vector. |
 | `test_dml_and_cpu_vectors_agree` | Embedding the same documents on DirectML and on CPU gives cosine ≥ 0.999, so mixing providers between indexing and querying does not change results. |
+| `test_model_query_shape.py` | DirectML query sessions only ever see one input shape, and padding to it does not change the vectors (ADR 0010). |
 
 The floors are the measured values rounded down. The model, index and queries
 are deterministic, so any drop is a regression, not noise. When the production

@@ -25,12 +25,12 @@ def _json_out(capsys):
 
 
 def test_index_status_search_eval(home, library, fake_model, capsys, tmp_path):
-    assert cli.main(["index", "--root", str(library)]) == 0
+    assert cli.main(["index", "--allow-small", "--root", str(library)]) == 0
     rep = _json_out(capsys)
     assert rep["added"] > 0 and rep["chunks_embedded"] > 0 and not rep["errors"]
 
     # Second pass: incremental, nothing is embedded again.
-    assert cli.main(["index", "--root", str(library)]) == 0
+    assert cli.main(["index", "--allow-small", "--root", str(library)]) == 0
     assert _json_out(capsys)["chunks_embedded"] == 0
 
     assert cli.main(["status"]) == 0
@@ -74,10 +74,10 @@ def test_index_flags_choose_providers(home, library, monkeypatch, capsys):
         return HashEmbedder()
 
     monkeypatch.setattr(E, "from_config", fake)
-    assert cli.main(["index", "--root", str(library), "--cpu", "--limit-files", "1"]) == 0
+    assert cli.main(["index", "--allow-small", "--root", str(library), "--cpu", "--limit-files", "1"]) == 0
     assert seen["providers"] == ["CPUExecutionProvider"]
     assert _json_out(capsys)["added"] == 1
-    cli.main(["index", "--root", str(library), "--dml-device", "1"])
+    cli.main(["index", "--allow-small", "--root", str(library), "--dml-device", "1"])
     assert seen["providers"][0] == "DmlExecutionProvider:1"
 
 
@@ -98,3 +98,22 @@ def test_eval_without_query_set_fails_loudly(home, monkeypatch, tmp_path, capsys
     monkeypatch.setattr(cli, "DEFAULT_QUERIES", tmp_path / "absent.json")
     assert cli.main(["eval"]) == 2
     assert "--queries" in capsys.readouterr().err
+
+
+def test_rebuild_and_rechunk_back_up_the_index_first(home, library, fake_model, capsys, monkeypatch):
+    monkeypatch.setattr(cli, "KEEP_BACKUPS", 2)
+    assert cli.main(["index", "--allow-small", "--root", str(library)]) == 0
+    chunks = _json_out(capsys)["total_chunks"]
+    db = config.db_path()
+    names = iter(f"2026120{i}-000000" for i in range(1, 9))
+    monkeypatch.setattr("time.strftime", lambda fmt: next(names))
+    for flag in ("--rebuild", "--rechunk", "--rechunk"):
+        assert cli.main(["index", "--allow-small", flag, "--root", str(library)]) == 0
+        capsys.readouterr()
+    backups = sorted(db.parent.glob("index.sqlite3.bak-*"))
+    assert [b.name[-15:] for b in backups] == ["20261202-000000", "20261203-000000"]  # only the last 2 kept
+    import sqlite3
+
+    con = sqlite3.connect(backups[0])
+    assert con.execute("select count(*) from chunks").fetchone()[0] == chunks
+    con.close()

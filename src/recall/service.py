@@ -33,6 +33,7 @@ from __future__ import annotations
 import _socket
 import hashlib
 import hmac
+import inspect
 import json
 import os
 import re
@@ -46,7 +47,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, ClassVar
 from urllib.parse import parse_qs, urlsplit
 
-from . import config
+from . import __version__, config
 
 MAX_BODY = 64 * 1024
 # Legitimate clients send their whole request at once (loopback, < 64 KiB);
@@ -279,15 +280,45 @@ def log_error(where: str, e: BaseException, path: Path | None = None) -> None:
     ``pythonw`` has no console: without this a service answering 500 leaves no
     trace of the cause. A single rotated copy (``serve.log.1``) past 1 MiB.
     """
+    msg = str(e).replace("\n", " ")[:300]
+    log_event(where, f"{type(e).__module__}.{type(e).__name__}: {msg}", path)
+
+
+def log_event(where: str, msg: str, path: Path | None = None) -> None:
+    """Append one line to ``serve.log`` (never query text), rotating past 1 MiB."""
     path = path or (config.home() / "serve.log")
     try:
         if path.exists() and path.stat().st_size > SERVE_LOG_MAX:
             os.replace(path, path.with_name(path.name + ".1"))
-        msg = str(e).replace("\n", " ")[:300]
         with open(path, "a", encoding="utf-8") as f:
-            f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {where} {type(e).__module__}.{type(e).__name__}: {msg}\n")
+            f.write(f"{time.strftime('%Y-%m-%dT%H:%M:%S')} {where} {msg}\n")
     except OSError:
         pass
+
+
+#: A search slower than this is logged with its phase timings (no query text):
+#: the hook gives up at 1.5 s and keeps only "TimeoutError", but the service
+#: finishes the search and knows where the time went.
+SLOW_SEARCH_MS = 1000
+
+
+def _redirect_missing_streams(home: Path) -> None:
+    """Under ``pythonw`` ``sys.stderr``/``sys.stdout`` are None and every warning
+    printed by the search or the embedder (CPU fallback, reload errors) is lost:
+    send them to ``serve-stderr.log`` (one rotated copy past 1 MiB)."""
+    if sys.stderr is not None and sys.stdout is not None:
+        return
+    path = home / "serve-stderr.log"
+    try:
+        if path.exists() and path.stat().st_size > SERVE_LOG_MAX:
+            os.replace(path, path.with_name(path.name + ".1"))
+        stream = open(path, "a", encoding="utf-8", buffering=1)  # noqa: SIM115 - lives as long as the process
+    except OSError:
+        return
+    if sys.stderr is None:
+        sys.stderr = stream
+    if sys.stdout is None:
+        sys.stdout = stream
 
 
 def _is_engine_error(e: BaseException) -> bool:
@@ -610,6 +641,9 @@ class _Handler(BaseHTTPRequestHandler):
             200 if ok else 503,
             {
                 "ok": ok,
+                # start-recall.ps1 restarts a service whose version differs from
+                # the repo's: a long-lived process otherwise keeps old code.
+                "version": __version__,
                 "chunks": self.searcher.size,
                 "generation": self.searcher.generation,
                 "pid": os.getpid(),
@@ -653,11 +687,15 @@ class _Handler(BaseHTTPRequestHandler):
             self._send(400, {"error": f"invalid request: {e}"})
             return
         t = time.perf_counter()
-        # With ``budget_ms`` the service stops embedding windows once the
-        # client will have given up, instead of burning more CPU/GPU.
+        # With ``budget_ms`` the service stops embedding windows (and skips the
+        # FTS of the windows left) once the client will have given up, instead
+        # of burning more CPU/GPU.
         budget = args.pop("budget_ms")
         args["deadline"] = None if budget is None else t + budget / 1000
         qs = args.pop("queries")
+        tm: dict = {}
+        if _accepts_timings(self.searcher):
+            args["timings"] = tm
         try:
             hits = self._run(lambda: self.searcher.search(qs, **args))
         except Exception as e:  # one query does not bring the service down
@@ -668,7 +706,18 @@ class _Handler(BaseHTTPRequestHandler):
                 return
             self._send(500, {"error": type(e).__name__})
             return
-        self._send(200, {"hits": hits, "ms": int((time.perf_counter() - t) * 1000)})
+        ms = int((time.perf_counter() - t) * 1000)
+        if ms >= SLOW_SEARCH_MS:
+            log_event("slow-search", f"{ms} ms " + " ".join(f"{k}={v}" for k, v in tm.items()))
+        self._send(200, {"hits": hits, "ms": ms, "t": tm})
+
+
+def _accepts_timings(searcher) -> bool:
+    """Whether ``searcher.search`` takes ``timings`` (test doubles may not)."""
+    try:
+        return "timings" in inspect.signature(searcher.search).parameters
+    except (TypeError, ValueError, AttributeError):
+        return False
 
 
 def make_handler(searcher, token: str, port_ref: list, info: dict, guard: EngineGuard | None = None):
@@ -796,6 +845,8 @@ def serve(
     """
     cfg = cfg or config.load()
     config.ensure_home()
+    if searcher is None:
+        _redirect_missing_streams(config.home())
     opt_out_of_power_throttling()
     other = running_service()
     if other and other.get("pid") != os.getpid():
@@ -816,7 +867,11 @@ def serve(
         # trusting the cache (size + mtime): an in-place replacement that keeps
         # both is detected here as an identity change (AR-14).
         forget_digest_cache()
-        searcher = make_searcher(cfg)
+        try:
+            searcher = make_searcher(cfg)
+        except Exception as e:  # pythonw has no console: leave the cause in serve.log
+            log_error("startup", e)
+            raise
         from .embedder import from_config
 
         guard = EngineGuard(
@@ -824,7 +879,11 @@ def serve(
         )
         HangWatchdog(searcher).start()
     searcher.background_reload = True
-    warm_up(searcher)
+    try:
+        warm_up(searcher)
+    except Exception as e:
+        log_error("startup", e)
+        raise
     if cfg.get("search", {}).get("hub_prior", True) and hasattr(searcher, "set_hub_reference"):
         threading.Thread(target=load_hub, args=(searcher, config.home()), daemon=True).start()
     token = secrets.token_urlsafe(32)

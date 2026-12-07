@@ -168,6 +168,29 @@ def prompt_hash(prompt: str, state: str | None = None) -> str:
     return hmac.new(key, prompt.encode("utf-8", "replace"), hashlib.sha256).hexdigest()[:16]
 
 
+#: Invisible and control characters, removed from every field that leaves the
+#: index: format characters (Unicode category Cf -- zero-width spaces and
+#: joiners, bidirectional controls, the Tag block), variation selectors, and C0/C1
+#: controls except tab and newlines. Converted EPUBs carry U+200B, and these
+#: characters can carry text a reader does not see but an agent does (OWASP
+#: LLM01). Unicode 15.0; ``tests/test_invisible.py`` checks every Cf character.
+#: ``recall.textutil.INVISIBLE`` is the same pattern.
+#: The ``(first, last)`` code point ranges of :data:`INVISIBLE`. The pattern is
+#: built from them so that the source has no literal control character and code
+#: scanning reads the ranges as numbers, not as suspicious regex ranges.
+INVISIBLE_RANGES = (
+    (0x0000, 0x0008), (0x000B, 0x000C), (0x000E, 0x001F), (0x007F, 0x009F),  # C0/C1 but \t \n \r
+    (0x00AD, 0x00AD), (0x0600, 0x0605), (0x061C, 0x061C), (0x06DD, 0x06DD),
+    (0x070F, 0x070F), (0x0890, 0x0891), (0x08E2, 0x08E2), (0x180E, 0x180E),
+    (0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x2064), (0x2066, 0x206F),  # zero-width, bidi
+    (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF), (0xFFF9, 0xFFFB),  # variation selectors, BOM, annotations
+    (0x110BD, 0x110BD), (0x110CD, 0x110CD), (0x13430, 0x1343F), (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A), (0xE0001, 0xE0001), (0xE0020, 0xE007F),  # the Tag block
+    (0xE0100, 0xE01EF),  # variation selectors supplement
+)  # fmt: skip
+INVISIBLE = re.compile("[" + "".join(f"\\U{a:08x}-\\U{b:08x}" for a, b in INVISIBLE_RANGES) + "]")
+
+
 #: ``<``/``>`` and the characters that look like them (fullwidth, angle
 #: quotation marks, CJK and math angle brackets...) -> the entities ``&lt;``/``&gt;``:
 #: they cannot form a tag yet keep the meaning of ``a < b`` or ``List<T>``
@@ -186,7 +209,7 @@ def defang(value: object) -> str:
     relying on recognizing each variant. Applied to ALL fields coming from the
     index: text, book, chapter, section, year, page and path.
     """
-    return str(value).translate(TAG_CHARS)
+    return INVISIBLE.sub("", str(value)).translate(TAG_CHARS)
 
 
 def field(value: object) -> str:
@@ -377,6 +400,9 @@ def query_service(
             resp = json.loads(http_request(port, "POST", "/search", timeout, body, headers))
             if timings is not None and isinstance(resp.get("ms"), int):
                 timings["srv_ms"] = resp["ms"]
+            if timings is not None and isinstance(resp.get("t"), dict):
+                # per-phase search times (emb, vec, fts, rows, snip, win...)
+                timings["srv_t"] = {k: v for k, v in resp["t"].items() if isinstance(v, int)}
             box["hits"] = resp["hits"]
         except Exception as e:  # re-raised on the main thread
             box["err"] = e
@@ -488,9 +514,47 @@ def emit(context: str, out=None) -> None:
     out.flush()
 
 
+def process_age_ms() -> int | None:
+    """Milliseconds since this process was created (Windows), else None.
+
+    ``ms`` starts in :func:`main`, after the interpreter started and imported
+    this file; from WSL the hook also goes through two wrappers and the interop
+    bridge. This is the part of the real latency the log did not show (audit
+    2026-12-07, #11).
+    """
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        import ctypes.wintypes as wintypes
+
+        # A private kernel32 with declared types: without them ctypes passes the
+        # pseudo-handle of GetCurrentProcess (-1) as a 32-bit int, an invalid
+        # handle on x64, and the call fails (seen in CI on 2026-12-07).
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.GetCurrentProcess.argtypes = []
+        k32.GetProcessTimes.restype = wintypes.BOOL
+        k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        created, exited, kernel, user = (wintypes.FILETIME() for _ in range(4))
+        if not k32.GetProcessTimes(
+            k32.GetCurrentProcess(),
+            ctypes.byref(created),
+            ctypes.byref(exited),
+            ctypes.byref(kernel),
+            ctypes.byref(user),
+        ):
+            return None
+        start = ((created.dwHighDateTime << 32) | created.dwLowDateTime) / 1e7 - 11644473600  # FILETIME -> Unix
+        return max(0, int((time.time() - start) * 1000))
+    except Exception:
+        return None
+
+
 def main(stdin=None, out=None) -> int:
     """Entry point; always returns 0."""
     t0 = time.perf_counter()
+    boot = process_age_ms()
     state = home()
     raw = (stdin or sys.stdin.buffer).read()
     try:
@@ -513,6 +577,8 @@ def main(stdin=None, out=None) -> int:
     # Latency breakdown (2026-12-06: 16 % of searches timed out with the total
     # alone in the log): hook setup, /proof round trip, service search time.
     timings: dict = {"pre_ms": int((time.perf_counter() - t0) * 1000)}
+    if boot is not None:
+        timings["boot_ms"] = boot
     try:
         hits = query_service(
             state,

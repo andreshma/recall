@@ -66,10 +66,11 @@ def test_book_count_comes_from_the_metadata_file(monkeypatch, tmp_path):
 
 def test_tools_list_schema():
     r = srv().handle({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
-    (tool,) = r["result"]["tools"]
+    tool, read = r["result"]["tools"]
     assert tool["name"] == "recall_books_search"
     assert tool["inputSchema"]["required"] == ["queries"]
     assert tool["annotations"]["readOnlyHint"] is True
+    assert read["name"] == "recall_books_read" and read["annotations"]["readOnlyHint"] is True
 
 
 def test_tools_call_passes_queries_and_marks_data():
@@ -237,5 +238,7 @@ def test_every_metadata_field_is_squashed_and_defanged():
     keys = ("book", "chapter", "section", "year", "edition", "format", "page", "path", "line_start", "line_end")
     text = format_hits([{**{k: evil for k in keys}, "cos": 0.8, "text": evil}])
     lines = text.splitlines()
-    assert sum(ln.startswith("source:") for ln in lines) == 1 and len(lines) == 2 + 4 + 1
+    # 2 data header lines, passage open, source, 2 body lines (the body keeps its
+    # line break, indented), passage close, data close
+    assert sum(ln.startswith("source:") for ln in lines) == 1 and len(lines) == 2 + 6
     assert text.count("<") == text.count(">") == 4 * 3

@@ -73,12 +73,12 @@ def fake_service(home, tmp_path):
     """Start ``_fake_service.py`` in ``mode`` and point ``service.json`` at it."""
     procs = []
 
-    def start(mode, token="T" * 43):
+    def start(mode, token="T" * 43, extra=()):
         record = tmp_path / f"requests-{mode}.txt"
         record.write_text("", encoding="utf-8")
         # The base interpreter, not a venv launcher: the pid must be the server's own.
         exe = getattr(sys, "_base_executable", sys.executable)
-        p = subprocess.Popen([exe, "-I", str(FAKE), mode, token, str(record)], stdout=subprocess.PIPE)
+        p = subprocess.Popen([exe, "-I", str(FAKE), mode, token, str(record), *extra], stdout=subprocess.PIPE)
         procs.append(p)
         port = int(p.stdout.readline())
         svc = {"port": port, "token": token, "pid": p.pid, "started": "x"}
@@ -155,3 +155,45 @@ def test_degraded_service_is_restarted_with_the_state_dir(shell, home, fake_serv
     assert launched["argv"] == ["serve"]
     # Win32_Process.Create does not pass this process's environment on.
     assert Path(launched["home"]) == home
+
+
+# -- supervision: hung services and old versions (audit 2026-12-07, finding #2/#7) ---
+RECALL_SERVE = ("-m", "recall", "serve")  # makes the stand-in's command line look like a recall service
+
+
+def test_a_hung_service_is_left_alone_until_enough_checks_and_time(shell, home, fake_service):
+    proc, _ = fake_service("hang", extra=RECALL_SERVE)
+    r = _run(shell, home, HangChecks=3, HangMinutes=10)
+    assert r.returncode == 0 and r.stdout.strip() == b""
+    assert proc.poll() is None and "not answering" in _log(home)
+    assert json.loads((home / "unresponsive.json").read_text(encoding="utf-8-sig"))["checks"] == 1
+
+
+def test_a_hung_recall_service_is_killed_after_the_checks(shell, home, fake_service):
+    proc, _ = fake_service("hang", extra=RECALL_SERVE)
+    _run(shell, home, HangChecks=2, HangMinutes=0)
+    assert proc.poll() is None  # first strike
+    r = _run(shell, home, HangChecks=2, HangMinutes=0)
+    assert r.returncode == 0
+    assert proc.wait(10) is not None  # killed on the second
+    assert "killing and relaunching" in _log(home), _log(home)
+    assert not (home / "service.json").exists() and not (home / "unresponsive.json").exists()
+
+
+def test_a_hung_process_that_is_not_recall_is_never_killed(shell, home, fake_service):
+    proc, _ = fake_service("hang")  # plain command line
+    for _ in range(2):
+        _run(shell, home, HangChecks=2, HangMinutes=0)
+    assert proc.poll() is None
+    assert "not a recall serve process" in _log(home), _log(home)
+
+
+@pytest.mark.parametrize("mode", ["old", "legacy"])
+def test_a_service_from_another_version_is_restarted(shell, home, fake_service, mode):
+    proc, _ = fake_service(mode)
+    r = _run(shell, home)
+    assert r.returncode == 0 and r.stdout.strip() == b""
+    assert proc.wait(10) is not None
+    shown = "0.0.1" if mode == "old" else "unknown"
+    assert f"runs version {shown}, repo has" in _log(home), _log(home)
+    assert not (home / "service.json").exists()

@@ -42,7 +42,7 @@ re-embedding windows cost ~2 s per hit on DirectML).
 
 - Positive: R@5 0.988 (EN→EN 1.000, ES→EN 0.975), MRR 0.898, index one third of
   the baseline size; these figures are the floors of the regression tests.
-- Positive: hook latency 0.4–0.6 s end to end.
+- Positive: hook latency 0.4–0.6 s end to end (2026-11; see ADR 0003 for the 2026-12 update).
 - Negative: the margin between the highest negative (0.7258) and the lowest
   positive (0.7289) is 0.003; the threshold is to be recalibrated from the shadow log.
 - Negative: shadow logs from the previous model were archived; their cosines

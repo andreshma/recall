@@ -124,6 +124,7 @@ def test_log_breaks_down_the_latency(home, service):
     assert entry["decision"] == "below-threshold"
     for key in ("pre_ms", "proof_ms", "srv_ms"):
         assert isinstance(entry[key], int) and 0 <= entry[key] <= entry["ms"], key
+    assert entry["srv_t"]["win"] >= 1 and "emb" in entry["srv_t"]  # per-phase search times
 
 
 def test_a_timeout_still_logs_how_far_it_got(home, monkeypatch):
@@ -463,3 +464,11 @@ def test_every_metadata_field_is_squashed_and_defanged():
     lines = out.splitlines()
     assert len(lines) == 5 and sum(ln.startswith("[") for ln in lines) == 1
     assert out.count("<") == out.count(">") == 2
+
+
+def test_process_age_is_measured_on_windows_only():
+    age = hook.process_age_ms()
+    if hook.os.name == "nt":
+        assert isinstance(age, int) and 0 <= age < 600_000
+    else:
+        assert age is None

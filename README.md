@@ -157,7 +157,7 @@ sequences, trust boundaries) is in [docs/DIAGRAMS.md](docs/DIAGRAMS.md).
 | `recall index` | Splits the Markdown chapters by section into chunks and stores text + vector in SQLite. Incremental: only changed chapters are reprocessed, and any already-embedded text reuses its vector. | `src/recall/indexer.py`, `chunking.py`, `store.py` |
 | `recall serve` | Local service with the model loaded (DirectML GPU, CPU fallback). Hybrid search: vector first, fused with FTS5 via RRF, deduplicated by section. | `src/recall/service.py`, `search.py` |
 | `recall_hook.py` | `UserPromptSubmit` hook. Skips trivial or mechanical prompts, searches, and injects up to 3 passages above the threshold, trimmed to the window that best matches the question. Standard library only. | `recall_hook.py` |
-| `recall mcp` | Dependency-free MCP server exposing `recall_books_search` (Spanish + English queries in one call, filters by topic domain and publication year). | `src/recall/mcp_server.py` |
+| `recall mcp` | Dependency-free MCP server exposing `recall_books_search` (Spanish + English queries in one call, filters by topic domain and publication year; each passage is the best-matching excerpt of its chunk, code keeps its lines) and `recall_books_read` (the lines around a passage). | `src/recall/mcp_server.py` |
 | `start-recall.ps1` | `SessionStart` hook: starts the service detached if it isn't healthy; always exits 0. | `start-recall.ps1` |
 | `data/books_meta.json` | Year (from the copyright page), edition, format and topic domains for each book; shipped inside the package too. | `data/books_meta.json` |
 | `tools/build_pages.py` | Maps each Markdown line to its printed PDF page, for citations like "p. 199". | `tools/build_pages.py` |
@@ -189,7 +189,8 @@ Run everything with the project interpreter in isolated mode:
 From the study in [docs/paper.md](docs/paper.md), a dated snapshot
 (2026-11-05): 126 books (3,184 chapters) at the time, with 80 hand-labeled
 queries (40 Spanish, 40 English) and 28 negative prompts. The library has grown
-since (148 books); the chunk counts below are for the 126.
+since (255 books, 73,531 chunks in December 2026, still R@5 1.00 on the 120
+labeled queries); the chunk counts below are for the 126.
 
 | Configuration | Chunks | R@5 | R@5 ES→EN | MRR@10 | Separation |
 |---|---|---|---|---|---|
@@ -202,8 +203,10 @@ rejects every negative. Production started with a threshold of 0.75 (96.7 % of
 relevant queries pass and none of the negatives); real prompts in shadow mode
 then showed a few generic chapters matching almost everything, so the hook now
 subtracts a per-chunk hub prior first and uses 0.76 on that adjusted score
-([ADR 0011](docs/adr/0011-hub-prior-for-the-hook-threshold.md)). Search latency is ~0.13 s (median) and
-the full hook round trip 0.4–0.6 s.
+([ADR 0011](docs/adr/0011-hub-prior-for-the-hook-threshold.md)). At 73,531 chunks the service search took
+~0.9 s (median) on long prompts until 0.4.4 bounded the lexical search by the hook's deadline and skipped it
+for windows in a language the library barely has (0.34 s median on the labeled set, CPU); the hook log now
+splits every search into interpreter start-up, setup, `/proof` and search phases.
 
 The study also documents that the quantized ONNX export of Qwen3-Embedding-0.6B
 is **not padding-invariant** — a vector changes with whatever else shares its
@@ -278,9 +281,9 @@ jobs and lint commands: [docs/TESTING.md](docs/TESTING.md).
 
 **Alpha**, in daily use on one machine (Windows 11, DirectML). The index,
 service, hook, MCP server, page citations and filters are in place; the hook
-runs in shadow mode while its threshold is calibrated on real prompts.
+runs in active mode at a threshold calibrated on real prompts (ADR 0011).
 
-The unit suite (238 tests, no model needed) runs in CI on Windows. The
+The unit suite (no model needed) runs in CI on Windows. The
 model suite (`pytest -m model`, 14 tests) needs the real model and a
 full index and runs locally, with floors set to the measured production
 numbers — see [docs/TESTING.md](docs/TESTING.md).

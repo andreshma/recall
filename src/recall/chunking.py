@@ -31,7 +31,7 @@ import os
 import re
 from dataclasses import dataclass, replace
 
-from .textutil import detect_lang
+from .textutil import detect_lang, strip_invisible
 
 # Files that are not content: cover, table of contents, credits... The FULL
 # name (without the numeric prefix) is compared, not a substring: the prototype
@@ -100,6 +100,48 @@ def parse_heading(line: str) -> tuple[int, str] | None:
     return n, body
 
 
+#: A fenced code block opener or closer (CommonMark): 3+ backticks or tildes; a
+#: backtick fence's info string cannot contain a backtick, so "```` ```x ````"
+#: on one line is inline code, not a fence.
+_FENCE = re.compile(r"^ {0,3}(`{3,}|~{3,})(.*)$")
+
+
+def _fence_open(line: str) -> str | None:
+    """The fence marker if ``line`` opens a fenced code block, else None."""
+    m = _FENCE.match(line)
+    if not m or (m.group(1)[0] == "`" and "`" in m.group(2)):
+        return None
+    return m.group(1)
+
+
+def _fence_closes(line: str, marker: str) -> bool:
+    """Whether ``line`` closes a block opened with ``marker``."""
+    m = _FENCE.match(line)
+    if m is None:
+        return False
+    return m.group(1)[0] == marker[0] and len(m.group(1)) >= len(marker) and not m.group(2).strip()
+
+
+def _split_code(text: str, max_chars: int) -> list[str]:
+    """Split a long code block at line boundaries (lines longer than the limit are cut)."""
+    out, cur = [], ""
+    for line in text.split("\n"):
+        while len(line) > max_chars:
+            if cur:
+                out.append(cur)
+                cur = ""
+            out.append(line[:max_chars])
+            line = line[max_chars:]
+        if cur and len(cur) + 1 + len(line) > max_chars:
+            out.append(cur)
+            cur = line
+        else:
+            cur = f"{cur}\n{line}" if cur else line
+    if cur.strip():
+        out.append(cur)
+    return [p for p in out if p.strip()]
+
+
 def _clean_heading(h: str) -> str:
     return h.strip().strip("_*` ").strip()
 
@@ -127,10 +169,17 @@ def _split_long(text: str, max_chars: int) -> list[str]:
 
 
 def _tail(text: str, n: int) -> str:
-    """Last ~n characters of ``text``, starting at a word boundary."""
+    """Last ~n characters of ``text``, starting at a line or word boundary.
+
+    A line boundary wins when there is one (code keeps whole lines: a tail cut
+    mid-line started the next chunk with half a statement).
+    """
     if len(text) <= n:
         return text
     t = text[-n:]
+    nl = t.find("\n")
+    if 0 <= nl < len(t) - 1:
+        return t[nl + 1 :]
     sp = t.find(" ")
     return t[sp + 1 :] if 0 <= sp < n // 2 else t
 
@@ -155,18 +204,21 @@ def chunk_markdown(
     overlap: int = 150,
 ) -> list[Chunk]:
     """Split a Markdown chapter into :class:`Chunk` per the module's rules."""
-    lines = text.splitlines()
+    lines = strip_invisible(text).splitlines()
     if not lines:
         return []
     book, chapter = parse_title(lines[0], fallback_book)
     first_is_title = parse_heading(lines[0].strip()) is not None
 
     # 1) units: (section, start_line, end_line, text); paragraphs separated by
-    #    blank lines, headings as their own unit that opens a section.
+    #    blank lines, headings as their own unit that opens a section. A fenced
+    #    code block is one unit with its line breaks kept, and nothing inside it
+    #    is a heading ("# install deps" in a shell listing opened a bogus section).
     units: list[tuple[str, int, int, str, bool]] = []  # ..., is_heading
     section = chapter
     para: list[str] = []
     p_start = 0
+    fence: str | None = None  # marker of the open code block, if any
 
     def flush_para(end_line: int) -> None:
         nonlocal para
@@ -176,10 +228,28 @@ def chunk_markdown(
                 units.append((section, p_start, end_line, body, False))
         para = []
 
+    def flush_code(end_line: int) -> None:
+        nonlocal para
+        body = "\n".join(para).strip("\n")
+        if body.strip():
+            units.append((section, p_start, end_line, body, False))
+        para = []
+
     for i, raw in enumerate(lines, start=1):
         if i == 1 and first_is_title:
             continue
         line = raw.rstrip()
+        if fence is not None:
+            para.append(line)
+            if _fence_closes(line, fence):
+                flush_code(i)
+                fence = None
+            continue
+        opened = _fence_open(line)
+        if opened:
+            flush_para(i - 1)
+            fence, p_start, para = opened, i, [line]
+            continue
         if line.startswith("> Source:"):
             continue
         h = parse_heading(line)
@@ -204,7 +274,10 @@ def chunk_markdown(
         if not para:
             p_start = i
         para.append(line)
-    flush_para(len(lines))
+    if fence is not None:  # unclosed block: runs to the end of the file (CommonMark)
+        flush_code(len(lines))
+    else:
+        flush_para(len(lines))
 
     # 2) packing into chunks
     chunks: list[Chunk] = []
@@ -238,7 +311,12 @@ def chunk_markdown(
         cur, cur_len, has_body, cur_overlap = [], 0, False, False
 
     for sec, ls, le, body, is_head in units:
-        pieces = [body] if len(body) <= max_chars else _split_long(body, max_chars)
+        if len(body) <= max_chars:
+            pieces = [body]
+        elif "\n" in body:  # a code block: split at line boundaries
+            pieces = _split_code(body, max_chars)
+        else:
+            pieces = _split_long(body, max_chars)
         for piece in pieces:
             new_section = sec != cur_sec
             if cur and new_section and cur_len >= min_chars and has_body:

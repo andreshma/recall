@@ -21,8 +21,49 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Added
+
+- MCP tool `recall_books_read`: the lines around a passage (up to ~6,000
+  characters), only for a `book/file.md` inside a configured library root, with
+  the same sanitizing as search results.
+- Library quality gate (ADR 0013): before embedding, `recall index` stops on
+  books with no indexable chapter or under 40 KB of Markdown (failed
+  conversions; `--allow-small` overrides) and warns about books missing from
+  `books_meta.json` or carrying invisible characters. `recall check` runs it
+  over the whole library.
+- `recall index --rechunk` re-chunks every file after a chunking change,
+  re-embedding only the chunks whose text changed.
+- Per-phase search timings (`emb`, `vec`, `fts`, `rows`, `snip`, windows):
+  returned by `/search`, logged by the hook as `srv_t`, and written to
+  `serve.log` as `slow-search` for searches over 1 s (never the query text).
+- `tools/shadow_report.py` reports timeouts, latency including them, and
+  per-phase percentiles.
+- Under `pythonw` the service's warnings go to `serve-stderr.log`, and startup
+  failures are logged in `serve.log`.
+- The hook logs `boot_ms` on Windows: time from process creation to the
+  hook's own clock (interpreter start-up and, from WSL, the wrappers), the part
+  of the latency the log did not show.
+- `tests/test_large_index.py`: search phases on a synthetic 75,000-chunk
+  index, without the model.
+
 ### Changed
 
+- MCP passages show the best-matching ~1,500-character excerpt of each chunk
+  (marked `excerpt`) instead of its first 1,500 characters, keep the line breaks
+  of code (each body line indented, so book text cannot pass for a header), and
+  give the source as `book/file.md` instead of an absolute Windows path.
+- Chunking keeps fenced code blocks whole, with their line breaks, and no
+  longer reads `# comment` lines inside them as headings (bogus sections in
+  citations); a long block is split at line boundaries and the overlap between
+  chunks starts at a line. Existing chunks change only when re-indexed
+  (`--rechunk`).
+- Hook searches timed out 20 % of the time (service search p50 889 ms): the
+  deadline stopped only the embedding of more windows. It now also skips the
+  FTS query of the windows left, and a window whose language is under 2 % of
+  the index (`search.fts_min_lang_share`; 25 of 73,531 chunks are Spanish)
+  skips its FTS query, whose matches would carry the 0.02 cross-language
+  weight. On the 120 labeled queries R@5 and MRR are unchanged (1.00, 0.90 /
+  0.93) and the search p50 drops from 0.73 s to 0.34 s (CPU).
 - The hook skips a prompt that is only links (a pasted pull request or issue
   URL): words in the URL matched books ("recall" in a PR link injected an
   unrelated passage).
@@ -30,6 +71,40 @@ version is 0.x, a minor release may contain breaking changes; they are marked
   `proof_ms` (`/proof` round trip) and `srv_ms` (service search time); a timeout
   keeps the parts that finished. 16 % of searches timed out on 2026-12-06 with
   only the total logged.
+- The supply-chain (SCA) CI job blocks: it was marked advisory while the
+  branch rules require it.
+- Docs brought up to date with the 255-book index and measured latency
+  (README, ADR 0003 and 0007, paper), supported versions (0.4.x), the example
+  threshold (0.76), the test table and the threat-model review; GOVERNANCE.md
+  records the single-maintainer review exception (`gh pr merge --admin` after
+  green checks and resolved threads).
+
+### Fixed
+
+- Memory under pressure: an index reload streams the rows into a preallocated
+  matrix instead of holding every vector blob at once (~3x the matrix at peak;
+  a MemoryError on 2026-12-03); the MCP fallback search runs on CPU and is
+  released after 5 idle minutes instead of keeping a DirectML model per Claude
+  session; `recall index` halves its batch size on an out-of-memory error.
+- `recall index --rebuild` (and `--rechunk`) back up the index first to
+  `index.sqlite3.bak-<date>`, keeping the two newest copies.
+- A live service that stopped answering was never replaced: `start-recall.ps1`
+  treated it as still loading (2026-11-28: three days without context). Each
+  session start that finds it unresponsive is counted; after 3 over at least
+  10 minutes, and only if the process is a recall service, it is killed and a
+  new one launched, and the launcher prints one line saying so (ADR 0012).
+- A long-lived service kept running old code after a release: `/health` now
+  reports the version, and the launcher restarts a service whose version
+  differs from the repo's.
+
+### Security
+
+- Invisible and control characters (zero-width spaces, bidirectional
+  overrides, the Unicode Tag block, variation selectors, C0/C1 controls) are
+  removed when a chapter is chunked and in every field the hook and the MCP
+  server return: they can carry text the user does not see but the assistant
+  reads (OWASP LLM01). Converted EPUBs carried U+200B. Chunks indexed earlier
+  keep them until their file is re-indexed; the output side applies now.
 
 ## [0.4.3] - 2026-12-06
 
