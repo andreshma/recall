@@ -111,9 +111,47 @@ def test_threshold_blocks_weak_matches(home, service):
 
 def test_trivial_and_commands_skipped(home, service):
     set_cfg(home, mode="active", threshold=0.0)
-    for p in ("ok", "sigue", "gracias!", "/compact", "!git status", "# nota", "continúa por favor", "corto"):
+    links = ("https://github.com/andreshma/recall/pull/30", "<https://example.com/a> https://example.com/b")
+    for p in ("ok", "sigue", "gracias!", "/compact", "!git status", "# nota", "continúa por favor", "corto", *links):
         assert run(p)[1] == b"", p
     assert all(x["decision"] == "skip-trivial" for x in shadow_lines(home))
+
+
+def test_log_breaks_down_the_latency(home, service):
+    set_cfg(home, mode="shadow", threshold=0.99)
+    run(GOOD)
+    entry = shadow_lines(home)[-1]
+    assert entry["decision"] == "below-threshold"
+    for key in ("pre_ms", "proof_ms", "srv_ms"):
+        assert isinstance(entry[key], int) and 0 <= entry[key] <= entry["ms"], key
+    assert entry["srv_t"]["win"] >= 1 and "emb" in entry["srv_t"]  # per-phase search times
+
+
+def test_a_timeout_still_logs_how_far_it_got(home, monkeypatch):
+    def slow(*a, timings=None, **k):
+        timings["proof_ms"] = 12
+        raise TimeoutError("time budget exhausted")
+
+    set_cfg(home, mode="shadow", threshold=0.5)
+    monkeypatch.setattr(hook, "query_service", slow)
+    run(GOOD)
+    entry = shadow_lines(home)[-1]
+    assert entry["decision"] == "service-unavailable" and entry["proof_ms"] == 12 and "srv_ms" not in entry
+
+
+def test_link_check_is_linear_on_adversarial_input():
+    import time
+
+    evil = "http://" + "!http://" * 20000 + "\x00 x"
+    t = time.perf_counter()
+    assert not hook.is_link_only(evil)
+    assert not hook.is_link_only("http://" * 200 + " x")  # took ~1 s at 28 repeats with the old regex
+    assert hook.is_link_only("http://" + "!http://" * 20000)
+    assert time.perf_counter() - t < 0.5
+
+
+def test_a_link_with_a_question_is_still_searched():
+    assert not hook.is_trivial("revisa https://example.com/saga y dime si la saga compensa bien los pasos", 20)
 
 
 def test_off_mode_does_nothing(home, service):
@@ -426,3 +464,11 @@ def test_every_metadata_field_is_squashed_and_defanged():
     lines = out.splitlines()
     assert len(lines) == 5 and sum(ln.startswith("[") for ln in lines) == 1
     assert out.count("<") == out.count(">") == 2
+
+
+def test_process_age_is_measured_on_windows_only():
+    age = hook.process_age_ms()
+    if hook.os.name == "nt":
+        assert isinstance(age, int) and 0 <= age < 600_000
+    else:
+        assert age is None

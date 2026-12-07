@@ -65,6 +65,21 @@ TRIVIAL = re.compile(
     re.I,
 )
 COMMAND = re.compile(r"^\s*[/!#]")
+# A prompt that is only links (a pasted PR or issue URL): nothing to search for.
+# Searching it matched words in the URL ("recall" in a PR link injected an
+# unrelated "Print the recall" passage, 2026-12-06).
+# Checked word by word: a single pattern over the whole prompt
+# ("(?:https?://\S+\s*)+") backtracks exponentially on "http://!http://..."
+# (CodeQL py/redos), and the hook runs on every prompt.
+URL_WORD = re.compile(r"<?https?://\S+", re.I)
+
+
+def is_link_only(prompt: str) -> bool:
+    """True if every word of the prompt is a link (and there is at least one)."""
+    words = prompt.split()
+    return bool(words) and all(URL_WORD.fullmatch(w) for w in words)
+
+
 # Mechanical requests (git, files, editing): with 126 books they match real
 # books -- "haz commit..." scores cosine 0.608 against Pro Git, above
 # legitimate queries (0.548) -- and a cosine threshold alone cannot separate them
@@ -107,7 +122,7 @@ def load_hook_config(state: str) -> dict:
 def is_trivial(prompt: str, min_chars: int) -> bool:
     """True for prompts not worth a search."""
     p = prompt.strip()
-    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p))
+    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or is_link_only(p)
 
 
 def is_mechanical(prompt: str) -> bool:
@@ -153,6 +168,29 @@ def prompt_hash(prompt: str, state: str | None = None) -> str:
     return hmac.new(key, prompt.encode("utf-8", "replace"), hashlib.sha256).hexdigest()[:16]
 
 
+#: Invisible and control characters, removed from every field that leaves the
+#: index: format characters (Unicode category Cf -- zero-width spaces and
+#: joiners, bidirectional controls, the Tag block), variation selectors, and C0/C1
+#: controls except tab and newlines. Converted EPUBs carry U+200B, and these
+#: characters can carry text a reader does not see but an agent does (OWASP
+#: LLM01). Unicode 15.0; ``tests/test_invisible.py`` checks every Cf character.
+#: ``recall.textutil.INVISIBLE`` is the same pattern.
+#: The ``(first, last)`` code point ranges of :data:`INVISIBLE`. The pattern is
+#: built from them so that the source has no literal control character and code
+#: scanning reads the ranges as numbers, not as suspicious regex ranges.
+INVISIBLE_RANGES = (
+    (0x0000, 0x0008), (0x000B, 0x000C), (0x000E, 0x001F), (0x007F, 0x009F),  # C0/C1 but \t \n \r
+    (0x00AD, 0x00AD), (0x0600, 0x0605), (0x061C, 0x061C), (0x06DD, 0x06DD),
+    (0x070F, 0x070F), (0x0890, 0x0891), (0x08E2, 0x08E2), (0x180E, 0x180E),
+    (0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x2064), (0x2066, 0x206F),  # zero-width, bidi
+    (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF), (0xFFF9, 0xFFFB),  # variation selectors, BOM, annotations
+    (0x110BD, 0x110BD), (0x110CD, 0x110CD), (0x13430, 0x1343F), (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A), (0xE0001, 0xE0001), (0xE0020, 0xE007F),  # the Tag block
+    (0xE0100, 0xE01EF),  # variation selectors supplement
+)  # fmt: skip
+INVISIBLE = re.compile("[" + "".join(f"\\U{a:08x}-\\U{b:08x}" for a, b in INVISIBLE_RANGES) + "]")
+
+
 #: ``<``/``>`` and the characters that look like them (fullwidth, angle
 #: quotation marks, CJK and math angle brackets...) -> the entities ``&lt;``/``&gt;``:
 #: they cannot form a tag yet keep the meaning of ``a < b`` or ``List<T>``
@@ -171,7 +209,7 @@ def defang(value: object) -> str:
     relying on recognizing each variant. Applied to ALL fields coming from the
     index: text, book, chapter, section, year, page and path.
     """
-    return str(value).translate(TAG_CHARS)
+    return INVISIBLE.sub("", str(value)).translate(TAG_CHARS)
 
 
 def field(value: object) -> str:
@@ -316,9 +354,19 @@ def verify_server(port: int, token: str, timeout: float) -> None:
 
 
 def query_service(
-    state: str, prompt: str, collections: list, timeout: float, snippet_chars: int = 700, snippet_top: int = 3
+    state: str,
+    prompt: str,
+    collections: list,
+    timeout: float,
+    snippet_chars: int = 700,
+    snippet_top: int = 3,
+    timings: dict | None = None,
 ) -> list:
     """Hits from the local service. Raises if it is not running or does not answer.
+
+    ``timings`` (if given) receives ``proof_ms`` (the /proof round trip) and
+    ``srv_ms`` (the search time the service reports), as far as they got: with
+    a timeout, what is missing shows where the time went.
 
     Also asks for the ~``snippet_chars`` excerpt (``snippet``) closest to the
     prompt: with large chunks, the start of the chunk is rarely the relevant part.
@@ -345,8 +393,17 @@ def query_service(
 
     def fetch() -> None:
         try:
+            t = time.perf_counter()
             verify_server(port, token, timeout)
-            box["hits"] = json.loads(http_request(port, "POST", "/search", timeout, body, headers))["hits"]
+            if timings is not None:
+                timings["proof_ms"] = int((time.perf_counter() - t) * 1000)
+            resp = json.loads(http_request(port, "POST", "/search", timeout, body, headers))
+            if timings is not None and isinstance(resp.get("ms"), int):
+                timings["srv_ms"] = resp["ms"]
+            if timings is not None and isinstance(resp.get("t"), dict):
+                # per-phase search times (emb, vec, fts, rows, snip, win...)
+                timings["srv_t"] = {k: v for k, v in resp["t"].items() if isinstance(v, int)}
+            box["hits"] = resp["hits"]
         except Exception as e:  # re-raised on the main thread
             box["err"] = e
 
@@ -457,9 +514,47 @@ def emit(context: str, out=None) -> None:
     out.flush()
 
 
+def process_age_ms() -> int | None:
+    """Milliseconds since this process was created (Windows), else None.
+
+    ``ms`` starts in :func:`main`, after the interpreter started and imported
+    this file; from WSL the hook also goes through two wrappers and the interop
+    bridge. This is the part of the real latency the log did not show (audit
+    2026-12-07, #11).
+    """
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        import ctypes.wintypes as wintypes
+
+        # A private kernel32 with declared types: without them ctypes passes the
+        # pseudo-handle of GetCurrentProcess (-1) as a 32-bit int, an invalid
+        # handle on x64, and the call fails (seen in CI on 2026-12-07).
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.GetCurrentProcess.argtypes = []
+        k32.GetProcessTimes.restype = wintypes.BOOL
+        k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
+        created, exited, kernel, user = (wintypes.FILETIME() for _ in range(4))
+        if not k32.GetProcessTimes(
+            k32.GetCurrentProcess(),
+            ctypes.byref(created),
+            ctypes.byref(exited),
+            ctypes.byref(kernel),
+            ctypes.byref(user),
+        ):
+            return None
+        start = ((created.dwHighDateTime << 32) | created.dwLowDateTime) / 1e7 - 11644473600  # FILETIME -> Unix
+        return max(0, int((time.time() - start) * 1000))
+    except Exception:
+        return None
+
+
 def main(stdin=None, out=None) -> int:
     """Entry point; always returns 0."""
     t0 = time.perf_counter()
+    boot = process_age_ms()
     state = home()
     raw = (stdin or sys.stdin.buffer).read()
     try:
@@ -479,6 +574,11 @@ def main(stdin=None, out=None) -> int:
         log(state, SHADOW_LOG, {"h": h, "mode": mode, "decision": "skip-mechanical"})
         return 0
     budget = float(cfg.get("budget_s", 1.5))
+    # Latency breakdown (2026-12-06: 16 % of searches timed out with the total
+    # alone in the log): hook setup, /proof round trip, service search time.
+    timings: dict = {"pre_ms": int((time.perf_counter() - t0) * 1000)}
+    if boot is not None:
+        timings["boot_ms"] = boot
     try:
         hits = query_service(
             state,
@@ -487,6 +587,7 @@ def main(stdin=None, out=None) -> int:
             budget - (time.perf_counter() - t0),
             int(cfg.get("max_chars", 700)),
             int(cfg.get("max_snippets", 3)),
+            timings=timings,
         )
     except Exception as e:  # service down / slow / broken: fail-open
         log(
@@ -498,6 +599,7 @@ def main(stdin=None, out=None) -> int:
                 "decision": "service-unavailable",
                 "err": type(e).__name__,
                 "ms": int((time.perf_counter() - t0) * 1000),
+                **timings,
             },
         )
         return 0
@@ -508,6 +610,7 @@ def main(stdin=None, out=None) -> int:
         "h": h,
         "mode": mode,
         "ms": ms,
+        **timings,
         "best": _score(hits[0]) if hits else None,
         "scores": [_score(x) for x in hits[:8]],
         "paths": [x.get("path") for x in good],

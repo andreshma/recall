@@ -286,7 +286,8 @@ was chosen over 0.72 after a test with real prompts. "Check why the GitHub Actio
 book with cosines of 0.76–0.82, and a greeting scored 0.66. With the previous model, one of those questions ("explain
 the cone of uncertainty in estimation") fell below its threshold (0.5585 vs 0.58).
 
-**Hook latency.** 0.4–0.6 s end to end, including interpreter startup, within the 1.5 s budget.
+**Hook latency.** 0.4–0.6 s end to end, including interpreter startup, within the 1.5 s budget (on the
+2026-11 index; ADR 0003 records the 2026-12 measurements).
 
 **Shadow mode.** Restarted with the new model the same day. Logs from the previous model were archived separately,
 since their cosines are on a different scale and cannot calibrate this threshold.

@@ -21,9 +21,16 @@
 
 ## Merging
 
-All changes to `main` go through a pull request with green CI (unit tests,
-lint and types, supply chain, CodeQL). Force pushes and deletion of `main` are
-blocked.
+All changes to `main` and `develop` go through a pull request with green CI
+(unit tests, lint and types, supply chain, CodeQL) and every review thread
+resolved (CodeQL findings open threads). Force pushes and deletion are blocked.
+
+**Review exception (single maintainer).** The branch rules also require one
+approving review, which GitHub does not let an author give. While the project
+has one maintainer, the maintainer merges with the administrator bypass the
+rules allow for pull requests (`gh pr merge --admin`), only after every
+required check is green and every thread is resolved. Owner: the maintainer.
+Review: when a second maintainer joins, or by 2027-06-30. Recorded 2026-12-07.
 
 ## Releases
 

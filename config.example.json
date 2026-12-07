@@ -8,5 +8,5 @@
     "batch_size": 8
   },
   "search": {"query_window_tokens": 32},
-  "hook": {"mode": "shadow", "threshold": 0.75}
+  "hook": {"mode": "shadow", "threshold": 0.76}
 }

@@ -17,6 +17,8 @@ We record significant, hard-to-reverse decisions as ADRs in the
 | [0009](0009-queries-on-cpu.md) | Embed queries on CPU, index on DirectML | Superseded by [0010](0010-directml-one-query-shape.md) |
 | [0010](0010-directml-one-query-shape.md) | Queries on DirectML at one fixed input shape | Accepted |
 | [0011](0011-hub-prior-for-the-hook-threshold.md) | Subtract a per-chunk hub prior before the hook threshold | Accepted |
+| [0012](0012-supervise-the-service-from-the-launcher.md) | Supervise the service from the launcher and from inside | Accepted |
+| [0013](0013-library-quality-gate.md) | Gate the library at the index boundary | Accepted |
 
 To add one, copy [`template.md`](template.md), take the next number, and add a
 row above.

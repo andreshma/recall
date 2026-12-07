@@ -187,7 +187,7 @@ def test_example_config_is_the_e5_experiment():
     assert {k: v for k, v in ex["model"].items() if k != "snapshot"} == {
         k: v for k, v in e5["model"].items() if k != "snapshot"
     }
-    assert ex["hook"] == {"mode": "shadow", "threshold": 0.75}
+    assert ex["hook"] == {"mode": "shadow", "threshold": 0.76}  # ADR 0011, recalibrated 2026-12-06
 
 
 def test_wheel_ships_the_book_metadata(tmp_path):

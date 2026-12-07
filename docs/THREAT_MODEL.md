@@ -124,7 +124,7 @@ launcher starts a new one; stop the old service once after upgrading.
 
 | Threat | Control | Residual risk |
 |---|---|---|
-| Prompt injection from book content. A passage could contain text that reads like instructions. | Passages are wrapped in a `<recall_books>` block (hook) or `<<<data>>>` / `<<<passage n>>>` delimiters (MCP) that state they are reference data and must not be obeyed. In every untrusted field — text, book, chapter, section, year, edition, page, path, lines — `<`, `>` and their look-alikes (fullwidth, small, angle quotation marks, CJK and math angle brackets) become the entities `&lt;` / `&gt;` (replaced, not stripped, so `List<T>` stays readable), and header fields are collapsed to one line, so content can neither close the block early nor forge an extra `[n] ...` entry or `source:` line. Passages are capped (3 × 700 characters in the hook); injection only happens above the cosine threshold and only in active mode. | The assistant may still be influenced by data; the library is the user's own collection, which limits who can plant content. |
+| Prompt injection from book content. A passage could contain text that reads like instructions. | Passages are wrapped in a `<recall_books>` block (hook) or `<<<data>>>` / `<<<passage n>>>` delimiters (MCP) that state they are reference data and must not be obeyed. In every untrusted field — text, book, chapter, section, year, edition, page, path, lines — `<`, `>` and their look-alikes (fullwidth, small, angle quotation marks, CJK and math angle brackets) become the entities `&lt;` / `&gt;` (replaced, not stripped, so `List<T>` stays readable), and header fields are collapsed to one line, so content can neither close the block early nor forge an extra `[n] ...` entry or `source:` line. Invisible and control characters (Unicode format characters such as zero-width spaces, bidirectional overrides and the Tag block, variation selectors, C0/C1 controls) are removed when a chapter is chunked and again in every output field, so text the user cannot see never reaches the assistant (`tests/test_invisible.py`; converted EPUBs carried U+200B). Passages are capped (3 × 700 characters in the hook); injection only happens above the cosine threshold and only in active mode. | The assistant may still be influenced by data; the library is the user's own collection, which limits who can plant content. |
 | Code execution through the service. | The service only returns text; it executes nothing from the index or the request. | — |
 
 ## Supply chain
@@ -166,9 +166,12 @@ These are the residual risks recorded in the STRIDE tables above. They are accep
 
 ## Review
 
-Last reviewed on 2026-11-09, for the 0.3.0 release, together with the second red-team pass
-([ADVERSARIAL_REVIEW.md](ADVERSARIAL_REVIEW.md#review-of-2026-11-09)) and the audit of the same date
-([audits/](../audits/README.md)).
+Last reviewed on 2026-12-07, for 0.4.4, with the 360 audit of the same date: invisible and control
+characters stripped from every passage, `recall_books_read` limited to `book/file.md` inside a library
+root, passage bodies indented so book text cannot forge a header, and the launcher replacing a hung
+service only when its command line is a recall service. Previous review: 2026-11-09, for 0.3.0, with the
+second red-team pass ([ADVERSARIAL_REVIEW.md](ADVERSARIAL_REVIEW.md#review-of-2026-11-09)) and the audit
+of that date ([audits/](../audits/README.md)).
 
 Review it again when a change touches one of the boundaries above — the service's authentication or the
 `/proof` handshake, the hook's or the MCP tool's output and its sanitizer, the model identity, or the
