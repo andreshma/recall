@@ -21,6 +21,17 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Fixed
+
+- A live service that stopped answering was never replaced: `start-recall.ps1`
+  treated it as still loading (2026-11-28: three days without context). Each
+  session start that finds it unresponsive is counted; after 3 over at least
+  10 minutes, and only if the process is a recall service, it is killed and a
+  new one launched, and the launcher prints one line saying so (ADR 0012).
+- A long-lived service kept running old code after a release: `/health` now
+  reports the version, and the launcher restarts a service whose version
+  differs from the repo's.
+
 ### Performance
 
 - Hook searches timed out 20 % of the time (service search p50 889 ms): the

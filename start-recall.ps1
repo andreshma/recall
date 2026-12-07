@@ -14,9 +14,15 @@
        not wait for the model to load: the session's first prompt may get no
        context (the hook fails open) and the following ones do.
     3. If there is no index, it starts nothing and notes it in start.log.
+    4. A healthy service whose /health version differs from the repo's (or
+       reports none) is restarted, so a release reaches the running process.
+    5. A live service that does not answer is counted in unresponsive.json; after
+       -HangChecks session starts over at least -HangMinutes, and only if its
+       command line is a recall service, it is killed and relaunched (ADR 0012).
 
-    ALWAYS exits 0 and writes nothing to stdout: a failure here must never break
-    or clutter session startup. Details go to
+    ALWAYS exits 0. It writes to stdout only after replacing a hung service (one
+    line, so the session knows why its first prompts had no book context); a
+    failure here must never break or clutter session startup. Details go to
     %LOCALAPPDATA%\recall\start.log.
 
     Works in Windows PowerShell 5.1 and in pwsh 7: HTTP goes through
@@ -30,7 +36,12 @@
 param(
     [string]$RecallRoot = $PSScriptRoot,
     [string]$StateDir = $(if ($env:RECALL_HOME) { $env:RECALL_HOME } else { Join-Path $env:LOCALAPPDATA 'recall' }),
-    [double]$HealthTimeoutSec = 1.0
+    [double]$HealthTimeoutSec = 1.0,
+    # A live service that does not answer is killed and replaced after this many
+    # session starts spread over at least this many minutes (loading the model
+    # takes well under a minute).
+    [int]$HangChecks = 3,
+    [double]$HangMinutes = 10
 )
 
 $ErrorActionPreference = 'Stop'
@@ -96,8 +107,51 @@ function Test-SameText([string]$a, [string]$b) {
     return ($diff -eq 0)
 }
 
+function Get-ProcessCommandLine([int]$Id) {
+    # pwsh 7 exposes CommandLine on Process objects; Windows PowerShell 5.1 needs CIM.
+    try {
+        $p = Get-Process -Id $Id -ErrorAction Stop
+        if ($p.PSObject.Properties['CommandLine'] -and $p.CommandLine) { return [string]$p.CommandLine }
+    } catch { return $null }
+    try { return [string](Get-CimInstance Win32_Process -Filter ("ProcessId={0}" -f $Id) -ErrorAction Stop).CommandLine } catch { return $null }
+}
+
+function Test-RecallServeCommand([string]$CommandLine) {
+    # The command line this script launches, or `python -m recall serve`.
+    if (-not $CommandLine) { return $false }
+    return (($CommandLine -match 'from recall\.cli import main' -and $CommandLine -match "\['serve'\]") -or
+            ($CommandLine -match '-m\s+recall\s+serve'))
+}
+
+function Register-Unresponsive([int]$Id) {
+    # Counts session starts that found pid $Id alive but not answering. $true once
+    # there were $HangChecks of them over at least $HangMinutes.
+    $file = Join-Path $StateDir 'unresponsive.json'
+    # Unix seconds, not a date string: pwsh 7's ConvertFrom-Json turns ISO dates
+    # into DateTime values and their text form loses the time zone.
+    $now = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds()
+    $rec = $null
+    try { $rec = Get-Content $file -Raw -ErrorAction Stop | ConvertFrom-Json } catch { }
+    if (-not $rec -or [int]$rec.pid -ne $Id) {
+        $rec = [pscustomobject]@{ pid = $Id; first = $now; checks = 0 }
+    }
+    $rec.checks = [int]$rec.checks + 1
+    try { Set-Content -Path $file -Value ($rec | ConvertTo-Json -Compress) } catch { }
+    $minutes = ($now - [long]$rec.first) / 60.0
+    return ([int]$rec.checks -ge $HangChecks -and $minutes -ge $HangMinutes)
+}
+
+function Get-RepoVersion {
+    try {
+        $init = Get-Content (Join-Path (Join-Path (Join-Path $RecallRoot 'src') 'recall') '__init__.py') -Raw -ErrorAction Stop
+        if ($init -match '__version__\s*=\s*"([^"]+)"') { return $Matches[1] }
+    } catch { }
+    return $null
+}
+
 function Test-RecallHealthy {
     # $true: healthy. $false: launch a new one. $null: alive but not answering.
+    # Leaves the pid in $script:SvcPid and the /health body in $script:Health.
     $svcFile = Join-Path $StateDir 'service.json'
     if (-not (Test-Path $svcFile)) { return $false }
     try {
@@ -109,6 +163,7 @@ function Test-RecallHealthy {
         return $false
     }
     if ($port -lt 1 -or $port -gt 65535 -or $svcPid -lt 1 -or -not $token) { return $false }
+    $script:SvcPid = $svcPid
     $proc = Get-Process -Id $svcPid -ErrorAction SilentlyContinue
     if (-not $proc) { return $false }
     # Pid reused by another program after a reboot: the service is not alive.
@@ -128,6 +183,7 @@ function Test-RecallHealthy {
         $h = Invoke-RecallGet -Port $port -PathAndQuery '/health' -Token $token
         $body = $null
         try { $body = $h.Body | ConvertFrom-Json } catch { }
+        $script:Health = $body
         if ($h.Code -eq 200 -and $body -and $body.ok -eq $true) { return $true }
         if ($h.Code -eq 503) {
             # The service gave up (unrecoverable engine) and is exiting. Kill it
@@ -150,10 +206,47 @@ function Test-RecallHealthy {
     }
 }
 
+$script:SvcPid = 0
+$script:Health = $null
+$restarted = $false
 try {
     $state = Test-RecallHealthy
-    if ($state -eq $true) { exit 0 }
-    if ($null -eq $state) { Write-RecallLog 'service alive but not answering /health; not launching another'; exit 0 }
+    $unresponsive = Join-Path $StateDir 'unresponsive.json'
+    $svcFile = Join-Path $StateDir 'service.json'
+    if ($state -eq $true) {
+        Remove-Item $unresponsive -Force -ErrorAction SilentlyContinue
+        # A long-lived service keeps the code it started with: restart it when the
+        # repo holds another version (or it is too old to report one). It proved
+        # the token and reports its own pid, so that pid is the one stopped.
+        $repoVersion = Get-RepoVersion
+        $running = $null
+        if ($script:Health -and $script:Health.PSObject.Properties['version']) { $running = [string]$script:Health.version }
+        if (-not $repoVersion -or $running -eq $repoVersion) { exit 0 }
+        if ([int]$script:Health.pid -ne $script:SvcPid) { exit 0 }
+        $shown = if ($running) { $running } else { 'unknown' }
+        Write-RecallLog ("service pid {0} runs version {1}, repo has {2}; restarting it" -f $script:SvcPid, $shown, $repoVersion)
+        Stop-Process -Id $script:SvcPid -Force -ErrorAction SilentlyContinue
+        Remove-Item $svcFile -Force -ErrorAction SilentlyContinue
+        Start-Sleep -Milliseconds 500
+    } elseif ($null -eq $state) {
+        if (-not (Register-Unresponsive $script:SvcPid)) {
+            Write-RecallLog 'service alive but not answering /health; not launching another'
+            exit 0
+        }
+        # Still not answering after several session starts over several minutes:
+        # a hang the in-process watchdog did not catch (2026-11-28: 3 days without
+        # context). Kill it only if it is a recall service process.
+        $cl = Get-ProcessCommandLine $script:SvcPid
+        if (-not (Test-RecallServeCommand $cl)) {
+            Write-RecallLog ("pid {0} has not answered for {1} checks but is not a recall serve process; not killing it" -f $script:SvcPid, $HangChecks)
+            exit 0
+        }
+        Write-RecallLog ("service pid {0} did not answer for {1} checks over {2} min; killing and relaunching it" -f $script:SvcPid, $HangChecks, $HangMinutes)
+        Stop-Process -Id $script:SvcPid -Force -ErrorAction SilentlyContinue
+        Remove-Item $svcFile, $unresponsive -Force -ErrorAction SilentlyContinue
+        $restarted = $true
+        Start-Sleep -Milliseconds 500
+    }
 
     $db = Join-Path $StateDir 'index.sqlite3'
     if (-not (Test-Path $db)) { Write-RecallLog "no index at $db; run 'recall index'"; exit 0 }
@@ -176,6 +269,11 @@ try {
         CurrentDirectory = $RecallRoot
     }
     Write-RecallLog ("launched recall serve (pid {0}, rc {1}, state {2})" -f $r.ProcessId, $r.ReturnValue, $stateFull)
+    if ($restarted) {
+        # The only line this script ever prints: the session should know why the
+        # first prompts may have no book context.
+        Write-Output 'recall: the book search service had stopped answering and was restarted.'
+    }
 } catch {
     Write-RecallLog ("error: {0}" -f $_.Exception.Message)
 }

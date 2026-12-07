@@ -47,7 +47,7 @@ from pathlib import Path
 from typing import Any, BinaryIO, ClassVar
 from urllib.parse import parse_qs, urlsplit
 
-from . import config
+from . import __version__, config
 
 MAX_BODY = 64 * 1024
 # Legitimate clients send their whole request at once (loopback, < 64 KiB);
@@ -641,6 +641,9 @@ class _Handler(BaseHTTPRequestHandler):
             200 if ok else 503,
             {
                 "ok": ok,
+                # start-recall.ps1 restarts a service whose version differs from
+                # the repo's: a long-lived process otherwise keeps old code.
+                "version": __version__,
                 "chunks": self.searcher.size,
                 "generation": self.searcher.generation,
                 "pid": os.getpid(),

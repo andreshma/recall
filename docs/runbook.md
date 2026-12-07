@@ -27,6 +27,7 @@ repository.
 | `config.json` | you (optional) | Overrides of the code defaults ([USAGE §10](USAGE.md#10-configuration)). |
 | `service.json` | `recall serve` | Port, token and pid of the running service. Never paste it anywhere. |
 | `start.log` | `start-recall.ps1` | Why the service was or was not started at session start. |
+| `unresponsive.json` | `start-recall.ps1` | Session starts that found the service alive but not answering; after 3 over 10 minutes it is replaced (ADR 0012). |
 | `serve.log` | `recall serve` | Search errors by exception type (never the query), engine rebuilds, startup failures, and `slow-search` lines (searches over 1 s with their phase times). |
 | `serve-stderr.log` | `recall serve` | Warnings the service prints (CPU fallback, reload errors); `pythonw` has no console. |
 | `shadow.log` (+ `.1`…) | `recall_hook.py` | One line per prompt: hash, scores, decision. Never the prompt text. |
