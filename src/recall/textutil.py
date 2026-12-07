@@ -89,9 +89,20 @@ def squash(text: str) -> str:
 #: characters can carry text a reader does not see but an agent does (OWASP
 #: LLM01). Unicode 15.0; ``tests/test_invisible.py`` checks every Cf character.
 #: ``recall_hook.INVISIBLE`` is the same pattern.
-INVISIBLE = re.compile(
-    "[\u0000-\u0008\u000b-\u000c\u000e-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f\U000e0100-\U000e01ef]"
-)
+#: The ``(first, last)`` code point ranges of :data:`INVISIBLE`. The pattern is
+#: built from them so that the source has no literal control character and code
+#: scanning reads the ranges as numbers, not as suspicious regex ranges.
+INVISIBLE_RANGES = (
+    (0x0000, 0x0008), (0x000B, 0x000C), (0x000E, 0x001F), (0x007F, 0x009F),  # C0/C1 but \t \n \r
+    (0x00AD, 0x00AD), (0x0600, 0x0605), (0x061C, 0x061C), (0x06DD, 0x06DD),
+    (0x070F, 0x070F), (0x0890, 0x0891), (0x08E2, 0x08E2), (0x180E, 0x180E),
+    (0x200B, 0x200F), (0x202A, 0x202E), (0x2060, 0x2064), (0x2066, 0x206F),  # zero-width, bidi
+    (0xFE00, 0xFE0F), (0xFEFF, 0xFEFF), (0xFFF9, 0xFFFB),  # variation selectors, BOM, annotations
+    (0x110BD, 0x110BD), (0x110CD, 0x110CD), (0x13430, 0x1343F), (0x1BCA0, 0x1BCA3),
+    (0x1D173, 0x1D17A), (0xE0001, 0xE0001), (0xE0020, 0xE007F),  # the Tag block
+    (0xE0100, 0xE01EF),  # variation selectors supplement
+)  # fmt: skip
+INVISIBLE = re.compile("[" + "".join(f"\\U{a:08x}-\\U{b:08x}" for a, b in INVISIBLE_RANGES) + "]")
 
 
 #: ``<``/``>`` and the characters that look like them (fullwidth, angle

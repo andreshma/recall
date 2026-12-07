@@ -91,7 +91,7 @@ def backup_index(db: Path) -> Path | None:
         try:
             p.unlink()
         except OSError:
-            pass
+            continue  # an old copy still open or locked: pruned on the next backup
     return dst
 
 

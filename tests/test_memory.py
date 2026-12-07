@@ -14,7 +14,6 @@ import recall.search as search_mod
 from recall.embedder import HashEmbedder
 from recall.indexer import Indexer, _is_out_of_memory
 from recall.mcp_server import LocalBackend
-from recall.search import Searcher
 
 
 class FakeSearcher:
@@ -78,6 +77,6 @@ def test_snapshot_streams_rows_and_skips_bad_vectors(indexed):
     con.execute("update chunks set vec = x'00' where id = (select min(id) from chunks)")
     con.commit()
     con.close()
-    s = Searcher(db, emb)
+    s = search_mod.Searcher(db, emb)
     assert s.size == good - 1 and s.V.shape == (good - 1, emb.dim) and s.V.dtype == np.float32
     assert len(s.pos) == s.size and s.sha.dtype == np.uint64

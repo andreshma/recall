@@ -23,12 +23,12 @@ def tags(text: str) -> str:
     return "".join(chr(0xE0000 + ord(c)) for c in text)
 
 
-def test_both_copies_use_the_same_pattern_written_as_escapes():
+def test_both_copies_use_the_same_ranges_and_no_literal_invisible_character():
+    assert hook.INVISIBLE_RANGES == textutil.INVISIBLE_RANGES
     assert hook.INVISIBLE.pattern == textutil.INVISIBLE.pattern
     for module in (hook, textutil):
         with open(module.__file__, encoding="utf-8") as f:
-            line = next(x for x in f if x.startswith("INVISIBLE = re.compile("))
-        assert line.isascii(), module.__file__  # no invisible character in the source either
+            assert not textutil.INVISIBLE.search(f.read()), module.__file__  # none in the source either
 
 
 def test_every_format_and_control_character_is_covered():
