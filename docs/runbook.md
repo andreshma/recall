@@ -75,6 +75,10 @@ with no output. What it decided is in `shadow.log`:
 | `would-inject` | Shadow mode: these passages would have been injected. |
 | `inject` | Active mode: passages were added to the prompt. |
 
+Each searched entry also carries `ms` (total) split into `pre_ms` (hook setup), `proof_ms`
+(the `/proof` round trip) and `srv_ms` (search time reported by the service); a
+`service-unavailable` entry keeps the parts that finished, so a timeout shows where the time went.
+
 | Situation | Go to |
 |---|---|
 | The hook never injects | [USAGE §15](USAGE.md#15-troubleshooting) |

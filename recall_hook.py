@@ -65,6 +65,21 @@ TRIVIAL = re.compile(
     re.I,
 )
 COMMAND = re.compile(r"^\s*[/!#]")
+# A prompt that is only links (a pasted PR or issue URL): nothing to search for.
+# Searching it matched words in the URL ("recall" in a PR link injected an
+# unrelated "Print the recall" passage, 2026-12-06).
+# Checked word by word: a single pattern over the whole prompt
+# ("(?:https?://\S+\s*)+") backtracks exponentially on "http://!http://..."
+# (CodeQL py/redos), and the hook runs on every prompt.
+URL_WORD = re.compile(r"<?https?://\S+", re.I)
+
+
+def is_link_only(prompt: str) -> bool:
+    """True if every word of the prompt is a link (and there is at least one)."""
+    words = prompt.split()
+    return bool(words) and all(URL_WORD.fullmatch(w) for w in words)
+
+
 # Mechanical requests (git, files, editing): with 126 books they match real
 # books -- "haz commit..." scores cosine 0.608 against Pro Git, above
 # legitimate queries (0.548) -- and a cosine threshold alone cannot separate them
@@ -107,7 +122,7 @@ def load_hook_config(state: str) -> dict:
 def is_trivial(prompt: str, min_chars: int) -> bool:
     """True for prompts not worth a search."""
     p = prompt.strip()
-    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p))
+    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or is_link_only(p)
 
 
 def is_mechanical(prompt: str) -> bool:
@@ -316,9 +331,19 @@ def verify_server(port: int, token: str, timeout: float) -> None:
 
 
 def query_service(
-    state: str, prompt: str, collections: list, timeout: float, snippet_chars: int = 700, snippet_top: int = 3
+    state: str,
+    prompt: str,
+    collections: list,
+    timeout: float,
+    snippet_chars: int = 700,
+    snippet_top: int = 3,
+    timings: dict | None = None,
 ) -> list:
     """Hits from the local service. Raises if it is not running or does not answer.
+
+    ``timings`` (if given) receives ``proof_ms`` (the /proof round trip) and
+    ``srv_ms`` (the search time the service reports), as far as they got: with
+    a timeout, what is missing shows where the time went.
 
     Also asks for the ~``snippet_chars`` excerpt (``snippet``) closest to the
     prompt: with large chunks, the start of the chunk is rarely the relevant part.
@@ -345,8 +370,14 @@ def query_service(
 
     def fetch() -> None:
         try:
+            t = time.perf_counter()
             verify_server(port, token, timeout)
-            box["hits"] = json.loads(http_request(port, "POST", "/search", timeout, body, headers))["hits"]
+            if timings is not None:
+                timings["proof_ms"] = int((time.perf_counter() - t) * 1000)
+            resp = json.loads(http_request(port, "POST", "/search", timeout, body, headers))
+            if timings is not None and isinstance(resp.get("ms"), int):
+                timings["srv_ms"] = resp["ms"]
+            box["hits"] = resp["hits"]
         except Exception as e:  # re-raised on the main thread
             box["err"] = e
 
@@ -479,6 +510,9 @@ def main(stdin=None, out=None) -> int:
         log(state, SHADOW_LOG, {"h": h, "mode": mode, "decision": "skip-mechanical"})
         return 0
     budget = float(cfg.get("budget_s", 1.5))
+    # Latency breakdown (2026-12-06: 16 % of searches timed out with the total
+    # alone in the log): hook setup, /proof round trip, service search time.
+    timings: dict = {"pre_ms": int((time.perf_counter() - t0) * 1000)}
     try:
         hits = query_service(
             state,
@@ -487,6 +521,7 @@ def main(stdin=None, out=None) -> int:
             budget - (time.perf_counter() - t0),
             int(cfg.get("max_chars", 700)),
             int(cfg.get("max_snippets", 3)),
+            timings=timings,
         )
     except Exception as e:  # service down / slow / broken: fail-open
         log(
@@ -498,6 +533,7 @@ def main(stdin=None, out=None) -> int:
                 "decision": "service-unavailable",
                 "err": type(e).__name__,
                 "ms": int((time.perf_counter() - t0) * 1000),
+                **timings,
             },
         )
         return 0
@@ -508,6 +544,7 @@ def main(stdin=None, out=None) -> int:
         "h": h,
         "mode": mode,
         "ms": ms,
+        **timings,
         "best": _score(hits[0]) if hits else None,
         "scores": [_score(x) for x in hits[:8]],
         "paths": [x.get("path") for x in good],
