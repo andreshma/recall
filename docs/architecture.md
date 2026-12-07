@@ -28,7 +28,7 @@ flowchart TB
     subgraph host["This machine"]
         assistant["Coding assistant<br/>Claude Code / Claude Desktop"]
         recall["recall<br/>service · hook · MCP · index"]
-        library[("Technical library<br/>Markdown per chapter · 148 books")]
+        library[("Technical library<br/>Markdown per chapter · 255 books")]
         gpu["Local GPU (DirectML)<br/>CPU fallback"]
     end
 

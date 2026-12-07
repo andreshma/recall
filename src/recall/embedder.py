@@ -18,6 +18,7 @@ import hashlib
 import json
 import sys
 import threading
+import time
 from collections.abc import Sequence
 from contextlib import nullcontext
 from pathlib import Path
@@ -252,6 +253,10 @@ class OnnxEmbedder:
         # concurrent Run calls, so the lock is taken only for DirectML.
         self._run_lock = threading.Lock()
         self._run_guard = self._run_lock if self.device_id is not None else nullcontext()
+        #: ``time.monotonic()`` when the Run in progress started, else None. On
+        #: DirectML Runs are serialized, so this is the one call every other
+        #: request waits for; the service's HangWatchdog reads it.
+        self.busy_since: float | None = None
         self.providers = self._sess.get_providers()
         # A DirectML session is fast only for the first input shape it runs:
         # once it has seen another shape, every call slows to 1-3.6 s (measured
@@ -409,7 +414,11 @@ class OnnxEmbedder:
         """Normalized vectors for one batch."""
         ii, am = self._encode(texts, max_len, width)
         with self._run_guard:
-            h = self._sess.run([self._sess.get_outputs()[self._out].name], self._feed(ii, am))[0]
+            self.busy_since = time.monotonic()
+            try:
+                h = self._sess.run([self._sess.get_outputs()[self._out].name], self._feed(ii, am))[0]
+            finally:
+                self.busy_since = None
         v = self._pool(np.asarray(h, dtype=np.float32), am)
         v = np.asarray(v[:, : self.dim], dtype=np.float32)
         v /= np.linalg.norm(v, axis=1, keepdims=True) + 1e-12

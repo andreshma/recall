@@ -466,6 +466,18 @@
     ],
     "lang": "en"
   },
+  "blue-team-handbook-ir-murdoch": {
+    "title": "Blue Team Handbook: Incident Response",
+    "author": "Murdoch",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "security"
+    ],
+    "lang": "en"
+  },
   "build-ai-agent-hur": {
     "title": "Build an AI Agent (From Scratch)",
     "author": "Hur, Song",
@@ -573,6 +585,18 @@
     "edition": null,
     "domains": [
       "ai-ml",
+      "data"
+    ],
+    "lang": "en"
+  },
+  "causal-inference-python-facure": {
+    "title": "Causal Inference in Python",
+    "author": "Facure",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
       "data"
     ],
     "lang": "en"
@@ -691,6 +715,55 @@
     ],
     "lang": "en"
   },
+  "common-sense-ai-engineering-wengrow": {
+    "title": "A Common-Sense Guide to AI Engineering",
+    "author": "Wengrow",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "common-sense-dsa-python-vol1-wengrow": {
+    "title": "A Common-Sense Guide to Data Structures and Algorithms in Python, Vol. 1",
+    "author": "Wengrow",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "common-sense-dsa-python-vol2-wengrow": {
+    "title": "A Common-Sense Guide to Data Structures and Algorithms in Python, Vol. 2",
+    "author": "Wengrow",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "complex-network-analysis-zinoviev": {
+    "title": "Complex Network Analysis in Python",
+    "author": "Zinoviev",
+    "format": "epub",
+    "year": 2018,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "comptia-cysa-cs0-003-isley": {
     "title": "CompTIA CySA+ (CS0-003) Certification Guide",
     "author": "Isley",
@@ -779,6 +852,31 @@
     ],
     "lang": "en"
   },
+  "cybersecurity-beginners-guide-oni": {
+    "title": "The Absolute Beginner's Guide to Cybersecurity 2026",
+    "author": "Oni",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "security"
+    ],
+    "lang": "en"
+  },
+  "cybersecurity-managers-guide-barnum": {
+    "title": "The Cybersecurity Manager's Guide",
+    "author": "Barnum",
+    "format": "epub",
+    "year": 2021,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "security",
+      "leadership-organization"
+    ],
+    "lang": "en"
+  },
   "cybersecurity-ops-bash": {
     "title": "Cybersecurity Ops with bash",
     "author": "Troncone & Albing",
@@ -841,6 +939,18 @@
     "domains": [
       "data",
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "data-governance-eryurek": {
+    "title": "Data Governance: The Definitive Guide",
+    "author": "Eryurek, Gilad, Lakshmanan",
+    "format": "epub",
+    "year": 2021,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data"
     ],
     "lang": "en"
   },
@@ -920,6 +1030,20 @@
     "edition": null,
     "domains": [
       "data",
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "data-science-on-aws-fregly": {
+    "title": "Data Science on AWS",
+    "author": "Fregly, Barth",
+    "format": "epub",
+    "year": 2021,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "cloud",
       "ai-ml"
     ],
     "lang": "en"
@@ -1413,6 +1537,19 @@
     ],
     "lang": "en"
   },
+  "genetic-algorithms-ml-buontempo": {
+    "title": "Genetic Algorithms and Machine Learning for Programmers",
+    "author": "Buontempo",
+    "format": "epub",
+    "year": 2019,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "ghidra-reverse-engineering-2e-alvarez": {
     "title": "Ghidra Software Reverse-Engineering for Beginners 2e",
     "author": "Álvarez Pérez, Tiwari",
@@ -1501,6 +1638,30 @@
     ],
     "lang": "en"
   },
+  "head-first-python-3e-barry": {
+    "title": "Head First Python 3e",
+    "author": "Barry",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": "3a",
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "high-performance-python-3e-gorelick": {
+    "title": "High Performance Python 3e",
+    "author": "Gorelick, Ozsvald",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": "3a",
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "how-llms-work-raff": {
     "title": "How Large Language Models Work",
     "author": "Raff, Farris, Biderman",
@@ -1535,6 +1696,19 @@
     "edition": null,
     "domains": [
       "security"
+    ],
+    "lang": "en"
+  },
+  "hypermodern-python-tooling-jolowicz": {
+    "title": "Hypermodern Python Tooling",
+    "author": "Jolowicz",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming",
+      "devops-cicd"
     ],
     "lang": "en"
   },
@@ -1676,6 +1850,18 @@
     ],
     "lang": "en"
   },
+  "intuitive-python-muller": {
+    "title": "Intuitive Python",
+    "author": "Muller",
+    "format": "epub",
+    "year": 2021,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "isc2-cc-exam-guide-doshi": {
     "title": "(ISC)2 Certified in Cybersecurity (CC) Exam Guide",
     "author": "Doshi",
@@ -1696,6 +1882,20 @@
     "year_source": "copyright",
     "edition": null,
     "domains": [
+      "cloud",
+      "sre-observability"
+    ],
+    "lang": "en"
+  },
+  "k8s-security-observability-creane": {
+    "title": "Kubernetes Security and Observability",
+    "author": "Creane, Gupta",
+    "format": "epub",
+    "year": 2022,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "security",
       "cloud",
       "sre-observability"
     ],
@@ -1880,6 +2080,18 @@
     ],
     "lang": "en"
   },
+  "ml-python-cookbook-2e-gallatin": {
+    "title": "Machine Learning with Python Cookbook 2e",
+    "author": "Gallatin, Albon",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
   "monolith-to-microservices-newman": {
     "title": "Monolith to Microservices",
     "author": "Newman",
@@ -1957,7 +2169,7 @@
     "title": "Pandas Brain Teasers",
     "author": "Tebeka",
     "format": "epub",
-    "year": 2025,
+    "year": 2021,
     "year_source": "copyright",
     "edition": null,
     "domains": [
@@ -1988,6 +2200,18 @@
     "edition": null,
     "domains": [
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "portable-python-projects-riley": {
+    "title": "Portable Python Projects",
+    "author": "Riley",
+    "format": "epub",
+    "year": 2022,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
     ],
     "lang": "en"
   },
@@ -2030,6 +2254,30 @@
     ],
     "lang": "en"
   },
+  "practical-mobile-forensics-4e-tamma": {
+    "title": "Practical Mobile Forensics 4e",
+    "author": "Tamma",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": "4a",
+    "domains": [
+      "security"
+    ],
+    "lang": "en"
+  },
+  "practical-programming-4e-zinoviev": {
+    "title": "Practical Programming 4e",
+    "author": "Zinoviev",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": "4a",
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "pragmatic-programmer": {
     "title": "The Pragmatic Programmer 20th Anniv.",
     "author": "Thomas & Hunt",
@@ -2068,6 +2316,19 @@
     ],
     "lang": "en"
   },
+  "process-over-magic-barbini": {
+    "title": "Process Over Magic: Beyond Vibe Coding",
+    "author": "Barbini",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming",
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
   "production-ready-microservices-fowler": {
     "title": "Production-Ready Microservices",
     "author": "Susan Fowler",
@@ -2078,6 +2339,18 @@
     "domains": [
       "sre-observability",
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "programming-ml-perrotta": {
+    "title": "Programming Machine Learning",
+    "author": "Perrotta",
+    "format": "epub",
+    "year": 2020,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml"
     ],
     "lang": "en"
   },
@@ -2117,6 +2390,31 @@
     ],
     "lang": "en"
   },
+  "python-brain-teasers-tebeka": {
+    "title": "Python Brain Teasers",
+    "author": "Tebeka",
+    "format": "epub",
+    "year": 2021,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "python-companion-data-science-zinoviev": {
+    "title": "Python Companion to Data Science",
+    "author": "Zinoviev",
+    "format": "epub",
+    "year": 2016,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "python-data-science-handbook-vanderplas": {
     "title": "Python Data Science Handbook 2e",
     "author": "VanderPlas",
@@ -2140,6 +2438,68 @@
     "edition": "3a",
     "domains": [
       "data",
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "python-for-excel-2e-zumstein": {
+    "title": "Python for Excel 2e",
+    "author": "Zumstein",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "programming",
+      "data"
+    ],
+    "lang": "en"
+  },
+  "python-in-a-nutshell-4e-martelli": {
+    "title": "Python in a Nutshell 4e",
+    "author": "Martelli, Ravenscroft, Holden, McGuire",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": "4a",
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "python-polars-janssens": {
+    "title": "Python Polars: The Definitive Guide",
+    "author": "Janssens, Nieuwdorp",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data"
+    ],
+    "lang": "en"
+  },
+  "python-testing-pytest-2e-okken": {
+    "title": "Python Testing with pytest 2e",
+    "author": "Okken",
+    "format": "epub",
+    "year": 2022,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "testing",
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "pythonic-programming-zinoviev": {
+    "title": "Pythonic Programming",
+    "author": "Zinoviev",
+    "format": "epub",
+    "year": 2021,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
       "programming"
     ],
     "lang": "en"
@@ -2564,6 +2924,19 @@
     "year": null,
     "year_source": null,
     "edition": null,
+    "domains": [
+      "testing",
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "tdd-python-3e-percival": {
+    "title": "Test-Driven Development with Python 3e",
+    "author": "Percival",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": "3a",
     "domains": [
       "testing",
       "programming"

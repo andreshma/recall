@@ -157,3 +157,10 @@ rate (80.0 % at ≤ 8 % before the new books), only at a lower threshold. On
 the real log (1,018 distinct prompts) it did not reduce the share of generic
 passages at a comparable injection rate (20 % at 0.745 against 13 % for the
 symmetric prior at 0.755). The symmetric prior stays.
+
+### Re-check (2026-12-06, 255 books)
+
+With 30 more books (73,531 chunks) the same measurement gives, at 0.76,
+5.3 % of negatives, 91.7 % of positives injected and 78.3 % with the right
+passage first — the same as with 225 books; the relevant passage is in the top
+8 for 98.3 % of the positives. The threshold stays at **0.76**.

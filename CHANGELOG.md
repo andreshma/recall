@@ -9,6 +9,7 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 ## Contents
 
 - [Unreleased](#unreleased)
+- [0.4.3 - 2026-12-06](#043---2026-12-06)
 - [0.4.2 - 2026-11-27](#042---2026-11-27)
 - [0.4.1 - 2026-11-24](#041---2026-11-24)
 - [0.4.0 - 2026-11-20](#040---2026-11-20)
@@ -19,6 +20,39 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - [0.1.0 - 2026-10-27](#010---2026-10-27)
 
 ## [Unreleased]
+
+## [0.4.3] - 2026-12-06
+
+### Added
+
+- Library metadata for 30 more books (mostly Python, data and security); 255
+  in total.
+  The hook threshold, re-measured on the 73,531-chunk index, stays at 0.76.
+
+### Changed
+
+- The MCP server's instructions and tool description give the library size
+  from the metadata file instead of a hand-written "~148 books", which went
+  stale as the library grew; Python and UX are listed among the topics.
+
+### Fixed
+
+- **The service hung instead of recovering after a DirectML failure.** On
+  2026-11-28 a DirectML call failed, the engine guard rebuilt the session, and
+  the warm-up on the new session never returned: it held the DirectML Run
+  lock, every search waited on it until the request threads ran out, and
+  `/health` stopped answering, so `start-recall.ps1` would not replace it. The
+  hook got no context for three days. A watchdog now ends the process when one
+  embedding call runs for 60 s (a call normally takes ~0.1 s) and logs it as
+  `give-up` in `serve.log`; the next session starts a clean service.
+- Year of *Pandas Brain Teasers* (2021): The Pragmatic Bookshelf prints the
+  year the EPUB was generated in every page footer; the first printing on the
+  title page is used instead.
+
+### Security
+
+- Dev tools: `filelock` 4.3.3 (was 4.2.9, 30 CVEs fixed in 4.3.0), a transitive
+  dependency of `pip-audit`; recall does not use it at runtime.
 
 ## [0.4.2] - 2026-11-27
 
@@ -389,7 +423,8 @@ translation of the code to English, and the fixes from the
   (`recall_books_search`).
 
 <!-- Versions before 0.3.0 predate the public repository and have no tags. -->
-[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.2...HEAD
+[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/andreshma/recall/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/andreshma/recall/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/andreshma/recall/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/andreshma/recall/compare/v0.3.1...v0.4.0
