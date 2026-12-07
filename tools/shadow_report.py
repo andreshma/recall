@@ -83,7 +83,7 @@ def summarize(rows: list[dict]) -> dict:
     # latency over scored entries alone hides the timeouts (censored at 1.5 s).
     tried = [r for r in rows if r.get("decision") == "service-unavailable" or r in scored]
     timeouts = [r for r in tried if r.get("err") == "TimeoutError"]
-    phases = {k: _pct([r.get(k) for r in tried]) for k in ("pre_ms", "proof_ms", "srv_ms")}
+    phases = {k: _pct([r.get(k) for r in tried]) for k in ("boot_ms", "pre_ms", "proof_ms", "srv_ms")}
     for k in ("emb", "vec", "fts", "rows", "snip", "win"):
         phases[f"srv_{k}"] = _pct([(r.get("srv_t") or {}).get(k) for r in tried])
     return {

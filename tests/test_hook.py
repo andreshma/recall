@@ -464,3 +464,11 @@ def test_every_metadata_field_is_squashed_and_defanged():
     lines = out.splitlines()
     assert len(lines) == 5 and sum(ln.startswith("[") for ln in lines) == 1
     assert out.count("<") == out.count(">") == 2
+
+
+def test_process_age_is_measured_on_windows_only():
+    age = hook.process_age_ms()
+    if hook.os.name == "nt":
+        assert isinstance(age, int) and 0 <= age < 600_000
+    else:
+        assert age is None

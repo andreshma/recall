@@ -503,9 +503,40 @@ def emit(context: str, out=None) -> None:
     out.flush()
 
 
+def process_age_ms() -> int | None:
+    """Milliseconds since this process was created (Windows), else None.
+
+    ``ms`` starts in :func:`main`, after the interpreter started and imported
+    this file; from WSL the hook also goes through two wrappers and the interop
+    bridge. This is the part of the real latency the log did not show (audit
+    2026-12-07, #11).
+    """
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        k32 = ctypes.windll.kernel32
+        created, exited, kernel, user = (wintypes.FILETIME() for _ in range(4))
+        if not k32.GetProcessTimes(
+            k32.GetCurrentProcess(),
+            ctypes.byref(created),
+            ctypes.byref(exited),
+            ctypes.byref(kernel),
+            ctypes.byref(user),
+        ):
+            return None
+        start = ((created.dwHighDateTime << 32) | created.dwLowDateTime) / 1e7 - 11644473600  # FILETIME -> Unix
+        return max(0, int((time.time() - start) * 1000))
+    except Exception:
+        return None
+
+
 def main(stdin=None, out=None) -> int:
     """Entry point; always returns 0."""
     t0 = time.perf_counter()
+    boot = process_age_ms()
     state = home()
     raw = (stdin or sys.stdin.buffer).read()
     try:
@@ -528,6 +559,8 @@ def main(stdin=None, out=None) -> int:
     # Latency breakdown (2026-12-06: 16 % of searches timed out with the total
     # alone in the log): hook setup, /proof round trip, service search time.
     timings: dict = {"pre_ms": int((time.perf_counter() - t0) * 1000)}
+    if boot is not None:
+        timings["boot_ms"] = boot
     try:
         hits = query_service(
             state,
