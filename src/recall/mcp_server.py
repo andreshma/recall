@@ -18,6 +18,7 @@ import json
 import math
 import sys
 import threading
+import time
 from collections.abc import Callable
 from typing import TYPE_CHECKING, Any
 
@@ -197,19 +198,45 @@ def format_hits(hits: list[dict], max_chars: int = 1500) -> str:
 
 
 class LocalBackend:
-    """In-process searcher, loaded on demand (when there is no service)."""
+    """In-process searcher, loaded on demand (when there is no service).
 
-    def __init__(self) -> None:
+    It runs on CPU and is released after ``idle_s`` without use: every Claude
+    session has its own MCP process, and each fallback used to load the model on
+    DirectML and keep it for the whole session, adding up GPU memory while the
+    service was down (audit 2026-12-07; indexing then failed out of memory).
+    """
+
+    def __init__(self, idle_s: float = 300.0) -> None:
         self._s: Searcher | None = None
         self._lock = threading.Lock()
+        self.idle_s = idle_s
+        self._last = 0.0
+        self._reaper: threading.Thread | None = None
+
+    def _reap(self) -> None:
+        while True:
+            time.sleep(min(30.0, self.idle_s))
+            with self._lock:
+                if self._s is not None and time.monotonic() - self._last >= self.idle_s:
+                    self._s = None  # the ONNX session goes with the last reference
+                if self._s is None:
+                    self._reaper = None
+                    return
 
     def search(self, queries: list[str], k: int, filters: dict | None = None) -> list[dict]:
         with self._lock:
             if self._s is None:
                 from .search import make_searcher
 
-                self._s = make_searcher(config.load())
-        return self._s.search(queries, k=k, collections=["books"], filters=filters)
+                cfg = config.load()
+                cfg["model"]["query_providers"] = ["CPUExecutionProvider"]
+                self._s = make_searcher(cfg)
+            s = self._s
+            self._last = time.monotonic()
+            if self._reaper is None:
+                self._reaper = threading.Thread(target=self._reap, name="recall-mcp-reaper", daemon=True)
+                self._reaper.start()
+        return s.search(queries, k=k, collections=["books"], filters=filters)
 
 
 def default_search(local: LocalBackend) -> Callable[..., list[dict]]:

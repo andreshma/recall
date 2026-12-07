@@ -307,6 +307,15 @@ $py = 'C:\Users\<user>\source\repos\recall\.venv\Scripts\python.exe'
   (`providers`, `device_id`). **Upgrading from 0.2:** the old default was
   `DmlExecutionProvider:1`; a machine that relied on adapter 1 being first
   must now set it in `config.json`.
+- **Backup before rebuilding.** `--rebuild` and `--rechunk` first copy the
+  index to `index.sqlite3.bak-YYYYMMDD-HHMMSS` next to it (SQLite backup API,
+  consistent while the service reads it); the two newest copies are kept. To
+  restore one: stop the service (pid in `service.json`), replace
+  `index.sqlite3` with the copy, delete `index.sqlite3-wal` and
+  `index.sqlite3-shm`, and run `start-recall.ps1`.
+- **Out of memory.** On a DirectML or numpy out-of-memory error, `recall index`
+  halves its batch size and retries (down to 1); if it still fails, free memory
+  (or reboot: the GPU memory may be held by a crashed process) or use `--cpu`.
 - **Quality gate** ([ADR 0013](adr/0013-library-quality-gate.md)). Before
   embedding, `recall index` checks the books it has not indexed yet (all of them
   with `--rebuild` or `--rechunk`): a book directory with no indexable chapter

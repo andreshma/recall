@@ -31,6 +31,13 @@ from .chunking import Chunk, chunk_file, should_skip
 from .embedder import CHUNK_DEFAULTS, Embedder, format_doc, index_identity
 from .textutil import sha256_file, sha256_text
 
+_OOM_MARKERS = ("bad allocation", "8007000e", "not enough memory", "out of memory", "unable to allocate")
+
+
+def _is_out_of_memory(e: BaseException) -> bool:
+    """ONNX Runtime / DirectML / numpy out-of-memory errors (by message)."""
+    return isinstance(e, MemoryError) or any(m in str(e).lower() for m in _OOM_MARKERS)
+
 
 @dataclass
 class SourceFile:
@@ -272,13 +279,32 @@ class Indexer:
             else:
                 need.append(j)
         if need:
-            arr = self.emb.embed([inputs[j] for j in need], "doc")
+            arr = self._embed_docs([inputs[j] for j in need])
             if arr.shape != (len(need), self.emb.dim) or not np.isfinite(arr).all():
                 raise RuntimeError("The embedder returned vectors with an invalid shape or values.")
             for j, v in zip(need, arr, strict=True):
                 vecs[j] = np.ascontiguousarray(v, dtype=np.float32).tobytes()
             rep.chunks_embedded += len(need)
         return vecs
+
+    def _embed_docs(self, texts: list[str]):
+        """Embed, halving the batch size on an out-of-memory error.
+
+        On 2026-11-30 indexing failed twice with DirectML out of memory
+        ("bad allocation", 8007000E) on 8-text batches of ~1,100 tokens. A smaller
+        batch needs less memory per Run; at batch size 1 the error is raised
+        (free memory or use --cpu).
+        """
+        while True:
+            try:
+                return self.emb.embed(texts, "doc")
+            except Exception as e:
+                size = getattr(self.emb, "batch_size", 1)
+                if not _is_out_of_memory(e) or size <= 1:
+                    raise
+                setattr(self.emb, "batch_size", max(1, size // 2))  # noqa: B010 - OnnxEmbedder; not in the protocol
+                if not self.quiet:
+                    print(f"recall index: out of memory; batch size {size} -> {max(1, size // 2)}", file=sys.stderr)
 
     def _write_group(self, con: sqlite3.Connection, group: list, flat: list, vecs: list, rep: Report) -> None:
         now = datetime.now(UTC).isoformat(timespec="seconds")

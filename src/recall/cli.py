@@ -45,6 +45,10 @@ def cmd_index(a) -> int:
             file=sys.stderr,
         )
         return 2
+    if a.rebuild or a.rechunk:
+        backup = backup_index(config.db_path())
+        if backup:
+            print(f"recall index: backup of the previous index at {backup}", file=sys.stderr)
     emb = from_config(cfg, "index")
     provs = getattr(emb, "providers", None)  # the Embedder protocol does not require it
     print(f"recall index: providers {provs}, db {config.db_path()}", file=sys.stderr)
@@ -53,6 +57,42 @@ def cmd_index(a) -> int:
     )
     print(json.dumps(asdict(rep), ensure_ascii=False, indent=1))
     return 1 if rep.errors else 0
+
+
+#: Dated index backups kept next to the index (older ones are deleted).
+KEEP_BACKUPS = 2
+
+
+def backup_index(db: Path) -> Path | None:
+    """Copy ``db`` to ``index.sqlite3.bak-YYYYMMDD-HHMMSS`` before a rebuild or re-chunk.
+
+    ``--rebuild`` deletes every chunk in place: a failure halfway (out of memory,
+    a crash) left hours of GPU work and the calibration evidence of ADR 0011 gone.
+    The copy uses SQLite's backup API, so it is consistent even while the
+    service reads the index. Returns the path, or None if there is no index.
+    """
+    import sqlite3
+    import time
+
+    if not db.is_file():
+        return None
+    dst = db.with_name(f"{db.name}.bak-{time.strftime('%Y%m%d-%H%M%S')}")
+    src = sqlite3.connect(f"file:{db.as_posix()}?mode=ro", uri=True)
+    try:
+        out = sqlite3.connect(dst)
+        try:
+            src.backup(out)
+        finally:
+            out.close()
+    finally:
+        src.close()
+    old = sorted(db.parent.glob(f"{db.name}.bak-*"))[:-KEEP_BACKUPS]
+    for p in old:
+        try:
+            p.unlink()
+        except OSError:
+            pass
+    return dst
 
 
 def _indexed_books(db: Path) -> set[str]:

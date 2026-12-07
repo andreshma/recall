@@ -219,34 +219,55 @@ class Searcher:
     def _read(self, con: sqlite3.Connection) -> dict:
         """Read a full snapshot from the index (does not touch ``self``)."""
         store.check_identity(con, self.identity, writing=False)
-        gen = store.generation(con)
-        rows = con.execute("select id, collection, lang, vec, book_id, input_sha from chunks order by id").fetchall()
         d = self.emb.dim
-        # A blob of the wrong length (truncated file, half-done write) no longer
-        # aborts the whole load: the row is skipped with a warning (AR-15).
-        good = [r for r in rows if isinstance(r[3], bytes) and len(r[3]) == 4 * d]
-        if len(good) != len(rows):
+        # Rows are streamed into a preallocated matrix: fetchall() held every
+        # vector blob as a Python bytes object next to the new matrix and the
+        # old snapshot (~3x the matrix at peak; a MemoryError on 2026-12-03).
+        # One read transaction keeps the count and the rows consistent.
+        con.execute("begin")
+        try:
+            gen = store.generation(con)
+            cap = con.execute("select count(*) from chunks").fetchone()[0]
+            V = np.empty((cap, d), dtype=np.float32)
+            ids = np.empty(cap, dtype=np.int64)
+            sha = np.empty(cap, dtype=np.uint64)
+            coll: list = []
+            lang: list = []
+            book: list = []
+            n = bad = 0
+            for rid, c, lg, vec, b, h in con.execute(
+                "select id, collection, lang, vec, book_id, input_sha from chunks order by id"
+            ):
+                # A blob of the wrong length (truncated file, half-done write) no
+                # longer aborts the whole load: the row is skipped (AR-15).
+                if n >= cap or not isinstance(vec, bytes) or len(vec) != 4 * d:
+                    bad += 1
+                    continue
+                V[n] = np.frombuffer(vec, dtype=np.float32, count=d)
+                ids[n], sha[n] = rid, _sha_key(h)
+                coll.append(c)
+                lang.append(lg)
+                book.append(b)
+                n += 1
+        finally:
+            con.execute("rollback")
+        if bad:
             print(
-                f"recall: skipped {len(rows) - len(good)} fragment(s) with an invalid vector; "
-                "check the index with tools/verify_index.py",
+                f"recall: skipped {bad} fragment(s) with an invalid vector; check the index with tools/verify_index.py",
                 file=sys.stderr,
             )
-            rows = good
-        n = len(rows)
-        V = np.empty((n, d), dtype=np.float32)
-        for i, r in enumerate(rows):
-            V[i] = np.frombuffer(r[3], dtype=np.float32, count=d)
-        ids = np.fromiter((r[0] for r in rows), dtype=np.int64, count=n)
+        if n < cap:
+            V, ids, sha = V[:n].copy(), ids[:n].copy(), sha[:n].copy()
         ref = self._hub_ref
         return {
             "hub": None if ref is None else hubmod.prior(V, ref),
             "V": V,
             "ids": ids,
             "gen": gen,
-            "coll": np.array([r[1] for r in rows], dtype=object),
-            "lang": np.array([r[2] for r in rows], dtype=object),
-            "book": np.array([r[4] for r in rows], dtype=object),
-            "sha": np.fromiter((_sha_key(r[5]) for r in rows), dtype=np.uint64, count=n),
+            "coll": np.array(coll, dtype=object),
+            "lang": np.array(lang, dtype=object),
+            "book": np.array(book, dtype=object),
+            "sha": sha,
             "pos": {int(x): i for i, x in enumerate(ids)},
         }
 

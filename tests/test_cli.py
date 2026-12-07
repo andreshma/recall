@@ -98,3 +98,22 @@ def test_eval_without_query_set_fails_loudly(home, monkeypatch, tmp_path, capsys
     monkeypatch.setattr(cli, "DEFAULT_QUERIES", tmp_path / "absent.json")
     assert cli.main(["eval"]) == 2
     assert "--queries" in capsys.readouterr().err
+
+
+def test_rebuild_and_rechunk_back_up_the_index_first(home, library, fake_model, capsys, monkeypatch):
+    monkeypatch.setattr(cli, "KEEP_BACKUPS", 2)
+    assert cli.main(["index", "--allow-small", "--root", str(library)]) == 0
+    chunks = _json_out(capsys)["total_chunks"]
+    db = config.db_path()
+    names = iter(f"2026120{i}-000000" for i in range(1, 9))
+    monkeypatch.setattr("time.strftime", lambda fmt: next(names))
+    for flag in ("--rebuild", "--rechunk", "--rechunk"):
+        assert cli.main(["index", "--allow-small", flag, "--root", str(library)]) == 0
+        capsys.readouterr()
+    backups = sorted(db.parent.glob("index.sqlite3.bak-*"))
+    assert [b.name[-15:] for b in backups] == ["20261202-000000", "20261203-000000"]  # only the last 2 kept
+    import sqlite3
+
+    con = sqlite3.connect(backups[0])
+    assert con.execute("select count(*) from chunks").fetchone()[0] == chunks
+    con.close()

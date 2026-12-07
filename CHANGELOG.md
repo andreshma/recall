@@ -21,6 +21,16 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Fixed
+
+- Memory under pressure: an index reload streams the rows into a preallocated
+  matrix instead of holding every vector blob at once (~3x the matrix at peak;
+  a MemoryError on 2026-12-03); the MCP fallback search runs on CPU and is
+  released after 5 idle minutes instead of keeping a DirectML model per Claude
+  session; `recall index` halves its batch size on an out-of-memory error.
+- `recall index --rebuild` (and `--rechunk`) back up the index first to
+  `index.sqlite3.bak-<date>`, keeping the two newest copies.
+
 ### Added
 
 - Library quality gate (ADR 0013): before embedding, `recall index` stops on
