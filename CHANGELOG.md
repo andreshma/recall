@@ -26,6 +26,10 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - The hook skips a prompt that is only links (a pasted pull request or issue
   URL): words in the URL matched books ("recall" in a PR link injected an
   unrelated passage).
+- The hook log splits the latency of each search into `pre_ms` (hook setup),
+  `proof_ms` (`/proof` round trip) and `srv_ms` (service search time); a timeout
+  keeps the parts that finished. 16 % of searches timed out on 2026-12-06 with
+  only the total logged.
 
 ## [0.4.3] - 2026-12-06
 

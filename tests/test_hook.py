@@ -117,6 +117,27 @@ def test_trivial_and_commands_skipped(home, service):
     assert all(x["decision"] == "skip-trivial" for x in shadow_lines(home))
 
 
+def test_log_breaks_down_the_latency(home, service):
+    set_cfg(home, mode="shadow", threshold=0.99)
+    run(GOOD)
+    entry = shadow_lines(home)[-1]
+    assert entry["decision"] == "below-threshold"
+    for key in ("pre_ms", "proof_ms", "srv_ms"):
+        assert isinstance(entry[key], int) and 0 <= entry[key] <= entry["ms"], key
+
+
+def test_a_timeout_still_logs_how_far_it_got(home, monkeypatch):
+    def slow(*a, timings=None, **k):
+        timings["proof_ms"] = 12
+        raise TimeoutError("time budget exhausted")
+
+    set_cfg(home, mode="shadow", threshold=0.5)
+    monkeypatch.setattr(hook, "query_service", slow)
+    run(GOOD)
+    entry = shadow_lines(home)[-1]
+    assert entry["decision"] == "service-unavailable" and entry["proof_ms"] == 12 and "srv_ms" not in entry
+
+
 def test_a_link_with_a_question_is_still_searched():
     assert not hook.is_trivial("revisa https://example.com/saga y dime si la saga compensa bien los pasos", 20)
 
