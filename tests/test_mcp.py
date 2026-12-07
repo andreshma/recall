@@ -3,7 +3,8 @@
 import io
 import json
 
-from recall.mcp_server import INSTRUCTIONS, TOOL, McpServer, format_hits, run_stdio
+from recall import config
+from recall.mcp_server import INSTRUCTIONS, TOOL, McpServer, _library_size, format_hits, run_stdio
 
 HITS = [
     {
@@ -54,14 +55,12 @@ def test_instructions_within_claude_code_limit():
 
 
 def test_book_count_comes_from_the_metadata_file(monkeypatch, tmp_path):
-    import recall.mcp_server as m
-
     meta = tmp_path / "meta.json"
     meta.write_text('{"a": {"title": "A"}, "b": {"title": "B"}}', encoding="utf-8")
-    monkeypatch.setattr(m.config, "load", lambda: {"metadata_file": str(meta)})
-    assert m._library_size() == "~2 books: "
-    monkeypatch.setattr(m.config, "load", lambda: {"metadata_file": str(tmp_path / "missing.json")})
-    assert m._library_size() == ""  # unreadable: no count rather than a wrong one
+    monkeypatch.setattr(config, "load", lambda: {"metadata_file": str(meta)})
+    assert _library_size() == "~2 books: "
+    monkeypatch.setattr(config, "load", lambda: {"metadata_file": str(tmp_path / "missing.json")})
+    assert _library_size() == ""  # unreadable: no count rather than a wrong one
     assert "~148" not in INSTRUCTIONS
 
 
