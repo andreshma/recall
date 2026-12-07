@@ -517,7 +517,14 @@ def process_age_ms() -> int | None:
         import ctypes
         from ctypes import wintypes
 
-        k32 = ctypes.windll.kernel32
+        # A private kernel32 with declared types: without them ctypes passes the
+        # pseudo-handle of GetCurrentProcess (-1) as a 32-bit int, an invalid
+        # handle on x64, and the call fails (seen in CI on 2026-12-07).
+        k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+        k32.GetCurrentProcess.restype = wintypes.HANDLE
+        k32.GetCurrentProcess.argtypes = []
+        k32.GetProcessTimes.restype = wintypes.BOOL
+        k32.GetProcessTimes.argtypes = [wintypes.HANDLE] + [ctypes.POINTER(wintypes.FILETIME)] * 4
         created, exited, kernel, user = (wintypes.FILETIME() for _ in range(4))
         if not k32.GetProcessTimes(
             k32.GetCurrentProcess(),
