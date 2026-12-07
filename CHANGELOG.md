@@ -21,6 +21,8 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+## [0.4.4] - 2026-12-07
+
 ### Added
 
 - MCP tool `recall_books_read`: the lines around a passage (up to ~6,000
@@ -508,7 +510,8 @@ translation of the code to English, and the fixes from the
   (`recall_books_search`).
 
 <!-- Versions before 0.3.0 predate the public repository and have no tags. -->
-[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.3...HEAD
+[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.4...HEAD
+[0.4.4]: https://github.com/andreshma/recall/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/andreshma/recall/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/andreshma/recall/compare/v0.4.1...v0.4.2
 [0.4.1]: https://github.com/andreshma/recall/compare/v0.4.0...v0.4.1
