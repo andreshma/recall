@@ -65,6 +65,10 @@ TRIVIAL = re.compile(
     re.I,
 )
 COMMAND = re.compile(r"^\s*[/!#]")
+# A prompt that is only links (a pasted PR or issue URL): nothing to search for.
+# Searching it matched words in the URL ("recall" in a PR link injected an
+# unrelated "Print the recall" passage, 2026-12-06).
+URL_ONLY = re.compile(r"^\s*(?:<?https?://\S+>?\s*)+$", re.I)
 # Mechanical requests (git, files, editing): with 126 books they match real
 # books -- "haz commit..." scores cosine 0.608 against Pro Git, above
 # legitimate queries (0.548) -- and a cosine threshold alone cannot separate them
@@ -107,7 +111,7 @@ def load_hook_config(state: str) -> dict:
 def is_trivial(prompt: str, min_chars: int) -> bool:
     """True for prompts not worth a search."""
     p = prompt.strip()
-    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p))
+    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or bool(URL_ONLY.match(p))
 
 
 def is_mechanical(prompt: str) -> bool:

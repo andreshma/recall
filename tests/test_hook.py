@@ -111,9 +111,14 @@ def test_threshold_blocks_weak_matches(home, service):
 
 def test_trivial_and_commands_skipped(home, service):
     set_cfg(home, mode="active", threshold=0.0)
-    for p in ("ok", "sigue", "gracias!", "/compact", "!git status", "# nota", "continúa por favor", "corto"):
+    links = ("https://github.com/andreshma/recall/pull/30", "<https://example.com/a> https://example.com/b")
+    for p in ("ok", "sigue", "gracias!", "/compact", "!git status", "# nota", "continúa por favor", "corto", *links):
         assert run(p)[1] == b"", p
     assert all(x["decision"] == "skip-trivial" for x in shadow_lines(home))
+
+
+def test_a_link_with_a_question_is_still_searched():
+    assert not hook.is_trivial("revisa https://example.com/saga y dime si la saga compensa bien los pasos", 20)
 
 
 def test_off_mode_does_nothing(home, service):

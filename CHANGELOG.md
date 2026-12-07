@@ -21,6 +21,12 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Changed
+
+- The hook skips a prompt that is only links (a pasted pull request or issue
+  URL): words in the URL matched books ("recall" in a PR link injected an
+  unrelated passage).
+
 ## [0.4.3] - 2026-12-06
 
 ### Added
