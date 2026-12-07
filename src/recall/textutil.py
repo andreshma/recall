@@ -82,6 +82,18 @@ def squash(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip()
 
 
+#: Invisible and control characters, removed from every field that leaves the
+#: index: format characters (Unicode category Cf -- zero-width spaces and
+#: joiners, bidirectional controls, the Tag block), variation selectors, and C0/C1
+#: controls except tab and newlines. Converted EPUBs carry U+200B, and these
+#: characters can carry text a reader does not see but an agent does (OWASP
+#: LLM01). Unicode 15.0; ``tests/test_invisible.py`` checks every Cf character.
+#: ``recall_hook.INVISIBLE`` is the same pattern.
+INVISIBLE = re.compile(
+    "[\u0000-\u0008\u000b-\u000c\u000e-\u001f\u007f-\u009f\u00ad\u0600-\u0605\u061c\u06dd\u070f\u0890-\u0891\u08e2\u180e\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u206f\ufe00-\ufe0f\ufeff\ufff9-\ufffb\U000110bd\U000110cd\U00013430-\U0001343f\U0001bca0-\U0001bca3\U0001d173-\U0001d17a\U000e0001\U000e0020-\U000e007f\U000e0100-\U000e01ef]"
+)
+
+
 #: ``<``/``>`` and the characters that look like them (fullwidth, angle
 #: quotation marks, CJK and math angle brackets...) -> the entities ``&lt;``/``&gt;``:
 #: they cannot form a tag yet keep the meaning of ``a < b`` or ``List<T>``
@@ -98,7 +110,12 @@ def defang(value: object) -> str:
     No index field can then open or close a tag or a ``<<<...>>>`` delimiter
     (with spaces, overlapping, or with lookalike characters).
     """
-    return str(value).translate(TAG_CHARS)
+    return INVISIBLE.sub("", str(value)).translate(TAG_CHARS)
+
+
+def strip_invisible(text: str) -> str:
+    """``text`` without invisible or control characters (see :data:`INVISIBLE`)."""
+    return INVISIBLE.sub("", text)
 
 
 def block_field(value: object) -> str:

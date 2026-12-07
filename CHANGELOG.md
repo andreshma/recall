@@ -21,6 +21,15 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Security
+
+- Invisible and control characters (zero-width spaces, bidirectional
+  overrides, the Unicode Tag block, variation selectors, C0/C1 controls) are
+  removed when a chapter is chunked and in every field the hook and the MCP
+  server return: they can carry text the user does not see but the assistant
+  reads (OWASP LLM01). Converted EPUBs carried U+200B. Chunks indexed earlier
+  keep them until their file is re-indexed; the output side applies now.
+
 ### Changed
 
 - The hook skips a prompt that is only links (a pasted pull request or issue

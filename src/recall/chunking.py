@@ -31,7 +31,7 @@ import os
 import re
 from dataclasses import dataclass, replace
 
-from .textutil import detect_lang
+from .textutil import detect_lang, strip_invisible
 
 # Files that are not content: cover, table of contents, credits... The FULL
 # name (without the numeric prefix) is compared, not a substring: the prototype
@@ -155,7 +155,7 @@ def chunk_markdown(
     overlap: int = 150,
 ) -> list[Chunk]:
     """Split a Markdown chapter into :class:`Chunk` per the module's rules."""
-    lines = text.splitlines()
+    lines = strip_invisible(text).splitlines()
     if not lines:
         return []
     book, chapter = parse_title(lines[0], fallback_book)
