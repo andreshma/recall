@@ -53,6 +53,18 @@ def test_instructions_within_claude_code_limit():
     assert len(TOOL["description"]) <= 2048
 
 
+def test_book_count_comes_from_the_metadata_file(monkeypatch, tmp_path):
+    import recall.mcp_server as m
+
+    meta = tmp_path / "meta.json"
+    meta.write_text('{"a": {"title": "A"}, "b": {"title": "B"}}', encoding="utf-8")
+    monkeypatch.setattr(m.config, "load", lambda: {"metadata_file": str(meta)})
+    assert m._library_size() == "~2 books: "
+    monkeypatch.setattr(m.config, "load", lambda: {"metadata_file": str(tmp_path / "missing.json")})
+    assert m._library_size() == ""  # unreadable: no count rather than a wrong one
+    assert "~148" not in INSTRUCTIONS
+
+
 def test_tools_list_schema():
     r = srv().handle({"jsonrpc": "2.0", "id": 3, "method": "tools/list"})
     (tool,) = r["result"]["tools"]
