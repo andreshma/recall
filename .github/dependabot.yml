@@ -12,6 +12,12 @@ updates:
     groups:
       python-deps:
         patterns: ["*"]
+    # The non-Windows CPU runtime only runs the unit suite; it stays on the
+    # DirectML runtime's version so tests run the engine production runs.
+    # onnxruntime-directml stops at 1.24.4 (PyPI, 2026-12-07); lift this when
+    # it moves.
+    ignore:
+      - dependency-name: onnxruntime
 
   - package-ecosystem: github-actions
     directory: "/"
