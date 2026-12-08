@@ -45,7 +45,7 @@ recall = "recall.cli:main"
 [dependency-groups]
 # Same pins as requirements-dev.in (hash-locked in requirements-dev.lock, which
 # is what CI installs); pytest itself is in requirements.lock.
-dev = ["pytest==9.2.0", "ruff==0.17.5", "mypy==2.4.1", "coverage==7.17.3", "pip-audit==2.10.1"]
+dev = ["pytest==9.2.0", "ruff==0.17.6", "mypy==2.4.1", "coverage==7.18.0", "pip-audit==2.10.1"]
 
 [build-system]
 requires = ["hatchling"]
