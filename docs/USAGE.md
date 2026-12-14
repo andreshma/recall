@@ -106,9 +106,11 @@ hash in the lock. To regenerate the lock (also offline):
 uv pip compile --offline --python-version 3.12 --python-platform x86_64-pc-windows-msvc --generate-hashes --excludes requirements.excludes requirements.in -o requirements.lock
 ```
 
-**Dependency updates.** Dependabot edits `pyproject.toml` and
-`requirements.in` but not `requirements.lock`, so its PRs fail
-`test_lock_pins_every_input_with_hashes`.
+**Dependency updates.** Dependabot edits only `pyproject.toml`:
+`requirements.in` and `requirements.lock` are excluded, since they pin the
+Windows-only `onnxruntime-directml` and Dependabot resolves on Linux. Its PRs
+fail `test_runtime_dependencies_match_requirements_in` until `requirements.in`
+follows, then `test_lock_pins_every_input_with_hashes` until the lock does.
 Apply the bump by hand instead: change both files, regenerate the lock with the
 command above, re-run the editable install, run the unit and `model` suites,
 and close the Dependabot PR. Keep `onnxruntime` (the CPU runtime that a

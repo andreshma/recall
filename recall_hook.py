@@ -321,7 +321,7 @@ def _write_breaker(state: str, entry: dict) -> None:
         try:
             os.remove(tmp)
         except OSError:
-            pass
+            pass  # nothing left to clean up, or no access: the breaker stays as it was
 
 
 def breaker_retry_in(state: str, pid: int, cfg: dict, now: float | None = None) -> float:

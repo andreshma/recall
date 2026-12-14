@@ -36,6 +36,14 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - Dev tools ruff 0.17.6 and coverage 7.18.0. Dependabot ignores
   `onnxruntime`, which stays on the `onnxruntime-directml` version.
 
+### Fixed
+
+- Dependabot pip updates no longer fail: `requirements.in` and
+  `requirements.lock` are excluded (`exclude-paths`), since they pin the
+  Windows-only `onnxruntime-directml` and Dependabot resolves on Linux
+  (`dependency_file_not_resolvable` on 2026-12-08). Bumps come from
+  `pyproject.toml`; the maintainer mirrors them and re-locks.
+
 ## [0.4.4] - 2026-12-07
 
 ### Added
