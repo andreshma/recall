@@ -72,7 +72,8 @@ def test_runtime_dependencies_match_requirements_in():
     deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
     declared = dict(d.split(";")[0].strip().lower().split("==") for d in deps)
     pins = _pins(ROOT / "requirements.in")
-    assert declared.pop("onnxruntime") == pins["onnxruntime-directml"]
+    cpu_runtime = declared.pop("onnxruntime")
+    assert cpu_runtime == pins["onnxruntime-directml"]
     assert declared == {name: pins.get(name) for name in declared}
 
 
