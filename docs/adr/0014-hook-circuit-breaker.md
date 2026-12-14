@@ -62,4 +62,5 @@ service pid, the count of consecutive timeouts and a retry deadline:
 - Negative: several sessions probing at once may each send one probe; the
   file write is atomic, so the worst case is an extra timeout.
 - Open: why the in-process watchdog did not end the 2026-12-09 hang is a
-  separate investigation; this decision only bounds what the hook pays.
+  separate investigation; this decision only bounds what the hook pays. See
+  [ADR 0015](0015-deadman-switch-for-a-frozen-service.md).

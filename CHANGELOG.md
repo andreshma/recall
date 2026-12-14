@@ -38,6 +38,12 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ### Fixed
 
+- A frozen service ends itself (ADR 0015): the hang watchdog re-arms
+  `faulthandler.dump_traceback_later(exit=True)` every 5 s; if the process
+  stops running Python for 120 s (on 2026-12-09 it froze after a DirectML
+  rebuild and the watchdog never ran again, for ~13 hours), it writes every
+  thread's stack to `serve-stderr.log` and exits, and the next session start
+  launches a clean service.
 - Dependabot pip updates no longer fail: `requirements.in` and
   `requirements.lock` are excluded (`exclude-paths`), since they pin the
   Windows-only `onnxruntime-directml` and Dependabot resolves on Linux
