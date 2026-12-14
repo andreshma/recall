@@ -9,6 +9,7 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 ## Contents
 
 - [Unreleased](#unreleased)
+- [0.4.4 - 2026-12-07](#044---2026-12-07)
 - [0.4.3 - 2026-12-06](#043---2026-12-06)
 - [0.4.2 - 2026-11-27](#042---2026-11-27)
 - [0.4.1 - 2026-11-24](#041---2026-11-24)
@@ -20,6 +21,20 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - [0.1.0 - 2026-10-27](#010---2026-10-27)
 
 ## [Unreleased]
+
+### Added
+
+- Hook circuit breaker (ADR 0014): after 3 consecutive timeouts against the
+  same service pid the hook skips the search for 60 s, doubling on each failed
+  probe up to 15 min, and logs `breaker-open`. It resets when the service
+  answers or is relaunched. Settings `hook.breaker_after`,
+  `hook.breaker_cooldown_s`, `hook.breaker_max_s`. On 2026-12-09 a hung service
+  cost 1.5 s on every searched prompt for ~13 hours.
+
+### Changed
+
+- Dev tools ruff 0.17.6 and coverage 7.18.0. Dependabot ignores
+  `onnxruntime`, which stays on the `onnxruntime-directml` version.
 
 ## [0.4.4] - 2026-12-07
 

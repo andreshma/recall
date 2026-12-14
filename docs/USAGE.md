@@ -659,6 +659,7 @@ value and record it on the next `recall index`.
 | `hook` | `max_snippets`, `max_chars` | 3, 700 | Passages injected and characters per passage. |
 | `hook` | `budget_s` | 1.5 | Total time budget of the hook. |
 | `hook` | `min_prompt_chars` | 20 | Shorter prompts are skipped. |
+| `hook` | `breaker_after`, `breaker_cooldown_s`, `breaker_max_s` | 3, 60, 900 | After N consecutive timeouts against the same service pid, skip the search for the cooldown, doubling on each failed probe up to the cap (ADR 0014). `breaker_after: 0` disables it. |
 
 The production configuration (embeddinggemma-2, ~3,500-character chunks,
 threshold 0.76 on the adjusted score) is `experiments/configs/e5-gemma2-chunk3500.json` plus a
