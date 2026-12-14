@@ -71,6 +71,7 @@ with no output. What it decided is in `shadow.log`:
 |---|---|
 | `skip-trivial`, `skip-mechanical` | The prompt was not searched (short, a command, an acknowledgement, or a mechanical request). |
 | `service-unavailable` | The service was down, slow, failed the `/proof` check or answered an error; `err` holds the exception type. |
+| `breaker-open` | The last searches against this service pid timed out; the hook skips the search for `retry_s` more seconds (ADR 0014). It resets when the service answers or is relaunched; `breaker.json` holds the count. |
 | `hub-pending` | The service has not loaded the hub prior yet; nothing is injected until it has. |
 | `below-threshold` | No hit cleared `hook.threshold`. |
 | `over-budget` | Hits arrived after the time budget. |

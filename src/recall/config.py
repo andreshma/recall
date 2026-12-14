@@ -102,6 +102,10 @@ DEFAULTS: dict[str, Any] = {
         # The threshold applies to cos - hub_weight * hub (recall.hub, ADR 0011);
         # 0 compares the raw cosine.
         "hub_weight": 1.0,
+        # Circuit breaker against a hung service (ADR 0014); breaker_after 0 disables it.
+        "breaker_after": 3,
+        "breaker_cooldown_s": 60,
+        "breaker_max_s": 900,
     },
 }
 
