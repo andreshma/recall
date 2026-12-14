@@ -59,6 +59,23 @@ def test_dev_group_matches_dev_requirements():
     assert declared == expected
 
 
+def test_runtime_dependencies_match_requirements_in():
+    """pyproject's dependencies equal the pins of requirements.in.
+
+    Dependabot bumps pyproject.toml only (requirements.in/.lock are excluded in
+    dependabot.yml): this is what fails its PR until the bump is mirrored and
+    the lock regenerated. The non-Windows ``onnxruntime`` is not in
+    requirements.in; it stays on the ``onnxruntime-directml`` version.
+    """
+    import tomllib
+
+    deps = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]["dependencies"]
+    declared = dict(d.split(";")[0].strip().lower().split("==") for d in deps)
+    pins = _pins(ROOT / "requirements.in")
+    assert declared.pop("onnxruntime") == pins["onnxruntime-directml"]
+    assert declared == {name: pins.get(name) for name in declared}
+
+
 def test_version_is_the_same_everywhere():
     """pyproject, the package, CITATION.cff and the latest CHANGELOG release agree."""
     import tomllib
