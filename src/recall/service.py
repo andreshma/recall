@@ -31,6 +31,7 @@ Security (Zero Trust even on loopback):
 from __future__ import annotations
 
 import _socket
+import faulthandler
 import hashlib
 import hmac
 import inspect
@@ -729,6 +730,12 @@ def make_handler(searcher, token: str, port_ref: list, info: dict, guard: Engine
     )
 
 
+#: Seconds without a watchdog heartbeat before the dead-man switch dumps every
+#: thread's stack and ends the process (ADR 0015). The loop beats every 5 s; a
+#: session rebuild or model load holding the GIL takes seconds, not minutes.
+FREEZE_S = 120.0
+
+
 class HangWatchdog:
     """End the process when an embedding call hangs instead of failing.
 
@@ -744,6 +751,13 @@ class HangWatchdog:
     once one call has run for ``limit_s``, logs it and calls ``exit`` (default
     ``os._exit``). The next SessionStart finds no live process and starts a
     clean service. A Run normally takes ~0.1 s, the warm-up a few seconds.
+
+    Dead-man switch (``freeze_s``, ADR 0015): on 2026-12-09 the whole process
+    froze after a rebuild, ``/proof`` included, and this thread never ran
+    again, as when a native call hangs holding the GIL. Each loop re-arms
+    ``faulthandler.dump_traceback_later(freeze_s, exit=True)``, a C thread that
+    needs no GIL: if the loop stops re-arming it, it writes every thread's
+    stack to ``sys.stderr`` (``serve-stderr.log`` under ``pythonw``) and exits.
     """
 
     def __init__(
@@ -752,13 +766,27 @@ class HangWatchdog:
         *,
         limit_s: float = 60.0,
         period_s: float = 5.0,
+        freeze_s: float | None = None,
         exit=os._exit,
         log=log_error,
         clock=time.monotonic,
+        arm=faulthandler.dump_traceback_later,
+        disarm=faulthandler.cancel_dump_traceback_later,
     ):
         self.searcher, self.limit_s, self.period_s = searcher, limit_s, period_s
         self.exit, self.log, self.clock = exit, log, clock
+        self.freeze_s, self.arm, self.disarm = freeze_s, arm, disarm
         self._stop = threading.Event()
+
+    def rearm(self) -> None:
+        """Push the dead-man deadline ``freeze_s`` ahead; off if it cannot be armed."""
+        if not self.freeze_s:
+            return
+        try:
+            self.arm(self.freeze_s, exit=True, file=sys.stderr)
+        except Exception as e:  # no usable stderr (fileno), or faulthandler refuses
+            self.freeze_s = None
+            self.log("watchdog", e)
 
     def check(self) -> bool:
         """Exit (and return True) if the current Run has gone on for ``limit_s``."""
@@ -773,16 +801,23 @@ class HangWatchdog:
         return True
 
     def start(self) -> HangWatchdog:
+        self.rearm()
         threading.Thread(target=self._loop, name="recall-hang-watchdog", daemon=True).start()
         return self
 
     def stop(self) -> None:
         self._stop.set()
+        if self.freeze_s:
+            self.disarm()
 
     def _loop(self) -> None:
         while not self._stop.wait(self.period_s):
-            if self.check():
-                return
+            try:
+                if self.check():
+                    return
+            except Exception as e:  # keep re-arming: a dead loop would trip the switch
+                self.log("watchdog", e)
+            self.rearm()
 
 
 def warm_up(searcher) -> None:
@@ -877,7 +912,7 @@ def serve(
         guard = EngineGuard(
             searcher, rebuild=lambda: from_config(cfg, "query"), give_up=lambda: srv_box[0].shutdown(), warm=warm_up
         )
-        HangWatchdog(searcher).start()
+        HangWatchdog(searcher, freeze_s=FREEZE_S).start()
     searcher.background_reload = True
     try:
         warm_up(searcher)
