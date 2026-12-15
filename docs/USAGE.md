@@ -106,9 +106,11 @@ hash in the lock. To regenerate the lock (also offline):
 uv pip compile --offline --python-version 3.12 --python-platform x86_64-pc-windows-msvc --generate-hashes --excludes requirements.excludes requirements.in -o requirements.lock
 ```
 
-**Dependency updates.** Dependabot edits `pyproject.toml` and
-`requirements.in` but not `requirements.lock`, so its PRs fail
-`test_lock_pins_every_input_with_hashes`.
+**Dependency updates.** Dependabot edits only `pyproject.toml`:
+`requirements.in` and `requirements.lock` are excluded, since they pin the
+Windows-only `onnxruntime-directml` and Dependabot resolves on Linux. Its PRs
+fail `test_runtime_dependencies_match_requirements_in` until `requirements.in`
+follows, then `test_lock_pins_every_input_with_hashes` until the lock does.
 Apply the bump by hand instead: change both files, regenerate the lock with the
 command above, re-run the editable install, run the unit and `model` suites,
 and close the Dependabot PR. Keep `onnxruntime` (the CPU runtime that a
@@ -659,6 +661,7 @@ value and record it on the next `recall index`.
 | `hook` | `max_snippets`, `max_chars` | 3, 700 | Passages injected and characters per passage. |
 | `hook` | `budget_s` | 1.5 | Total time budget of the hook. |
 | `hook` | `min_prompt_chars` | 20 | Shorter prompts are skipped. |
+| `hook` | `breaker_after`, `breaker_cooldown_s`, `breaker_max_s` | 3, 60, 900 | After N consecutive timeouts against the same service pid, skip the search for the cooldown, doubling on each failed probe up to the cap (ADR 0014). `breaker_after: 0` disables it. |
 
 The production configuration (embeddinggemma-2, ~3,500-character chunks,
 threshold 0.76 on the adjusted score) is `experiments/configs/e5-gemma2-chunk3500.json` plus a
@@ -825,7 +828,7 @@ All are run as `.venv\Scripts\python.exe -I -m recall <command>`. Examples:
 | The hook never injects | It is in `shadow` mode (the default), the threshold is too high for the model, or the prompt was skipped as trivial/mechanical. Check `shadow.log` decisions. |
 | `recall status` shows the service as unavailable | Run `start-recall.ps1` and look at `%LOCALAPPDATA%\recall\start.log`; with no index, nothing starts. |
 | `shadow.log` shows `HTTPError` on every prompt | Look at `serve.log`. `rebuild` lines mean the service recreated the model session; `give-up` means it shut down, and the next session start relaunches it. |
-| `shadow.log` shows `service-unavailable` (`TimeoutError`) on every prompt and `start.log` says "alive but not answering /health" | An embedding call hung (a lost DirectML device after a suspend or a driver reset). Since 0.4.3 the service exits by itself after 60 s (`serve.log`: `give-up … has hung`) and the next session starts a clean one; with an older service, stop it (pid in `service.json`) and run `start-recall.ps1`. |
+| `shadow.log` shows `service-unavailable` (`TimeoutError`) on every prompt and `start.log` says "alive but not answering /health" | An embedding call hung (a lost DirectML device after a suspend or a driver reset). Since 0.4.3 the service exits by itself after 60 s (`serve.log`: `give-up … has hung`) and the next session starts a clean one; if the whole process froze, the dead-man switch ends it after 120 s and leaves every thread's stack in `serve-stderr.log` (`Timeout (0:02:00)!`, ADR 0015); with an older service, stop it (pid in `service.json`) and run `start-recall.ps1`. |
 | `ModelMismatchError` | The configured model or chunking differs from the index. Restore the matching `config.json`, or `recall index --rebuild`. |
 | `/health` 503 with `load_error` / searches answer `index identity changed` | The index was rebuilt with another model or chunking while the service ran. It refuses to mix vectors; the next session start replaces it (or stop it and run `start-recall.ps1`). |
 | `start.log`: "did not prove the token" | `service.json` points at a process that is not the current recall service — typically a service started before 0.3.0 still running after an upgrade (§6). Stop that process once. |

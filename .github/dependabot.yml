@@ -1,10 +1,17 @@
 version: 2
 updates:
-  # requirements.lock is hash-pinned and regenerated offline with `uv pip compile`
-  # (see requirements.in); Dependabot only proposes the bump, a maintainer
-  # re-locks and re-runs the model regression suite before merging.
+  # Dependabot proposes bumps from pyproject.toml; a maintainer mirrors them in
+  # requirements.in, re-locks requirements.lock offline with `uv pip compile`
+  # and re-runs the model regression suite before merging.
+  # requirements.in/.lock are excluded: they pin onnxruntime-directml, which
+  # only ships Windows wheels, so Dependabot's Linux updater cannot resolve them
+  # and every update that touched them failed (dependency_file_not_resolvable,
+  # 2026-12-08). requirements-dev.lock is universal and stays in.
   - package-ecosystem: pip
     directory: "/"
+    exclude-paths:
+      - "requirements.in"
+      - "requirements.lock"
     schedule:
       interval: weekly
     cooldown:
@@ -12,6 +19,12 @@ updates:
     groups:
       python-deps:
         patterns: ["*"]
+    # The non-Windows CPU runtime only runs the unit suite; it stays on the
+    # DirectML runtime's version so tests run the engine production runs.
+    # onnxruntime-directml stops at 1.24.4 (PyPI, 2026-12-07); lift this when
+    # it moves.
+    ignore:
+      - dependency-name: onnxruntime
 
   - package-ecosystem: github-actions
     directory: "/"

@@ -9,6 +9,8 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 ## Contents
 
 - [Unreleased](#unreleased)
+- [0.4.5 - 2026-12-14](#045---2026-12-14)
+- [0.4.4 - 2026-12-07](#044---2026-12-07)
 - [0.4.3 - 2026-12-06](#043---2026-12-06)
 - [0.4.2 - 2026-11-27](#042---2026-11-27)
 - [0.4.1 - 2026-11-24](#041---2026-11-24)
@@ -20,6 +22,36 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - [0.1.0 - 2026-10-27](#010---2026-10-27)
 
 ## [Unreleased]
+
+## [0.4.5] - 2026-12-14
+
+### Added
+
+- Hook circuit breaker (ADR 0014): after 3 consecutive timeouts against the
+  same service pid the hook skips the search for 60 s, doubling on each failed
+  probe up to 15 min, and logs `breaker-open`. It resets when the service
+  answers or is relaunched. Settings `hook.breaker_after`,
+  `hook.breaker_cooldown_s`, `hook.breaker_max_s`. On 2026-12-09 a hung service
+  cost 1.5 s on every searched prompt for ~13 hours.
+
+### Changed
+
+- Dev tools ruff 0.17.6 and coverage 7.18.0. Dependabot ignores
+  `onnxruntime`, which stays on the `onnxruntime-directml` version.
+
+### Fixed
+
+- A frozen service ends itself (ADR 0015): the hang watchdog re-arms
+  `faulthandler.dump_traceback_later(exit=True)` every 5 s; if the process
+  stops running Python for 120 s (on 2026-12-09 it froze after a DirectML
+  rebuild and the watchdog never ran again, for ~13 hours), it writes every
+  thread's stack to `serve-stderr.log` and exits, and the next session start
+  launches a clean service.
+- Dependabot pip updates no longer fail: `requirements.in` and
+  `requirements.lock` are excluded (`exclude-paths`), since they pin the
+  Windows-only `onnxruntime-directml` and Dependabot resolves on Linux
+  (`dependency_file_not_resolvable` on 2026-12-08). Bumps come from
+  `pyproject.toml`; the maintainer mirrors them and re-locks.
 
 ## [0.4.4] - 2026-12-07
 
@@ -510,7 +542,8 @@ translation of the code to English, and the fixes from the
   (`recall_books_search`).
 
 <!-- Versions before 0.3.0 predate the public repository and have no tags. -->
-[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.4...HEAD
+[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.5...HEAD
+[0.4.5]: https://github.com/andreshma/recall/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/andreshma/recall/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/andreshma/recall/compare/v0.4.2...v0.4.3
 [0.4.2]: https://github.com/andreshma/recall/compare/v0.4.1...v0.4.2

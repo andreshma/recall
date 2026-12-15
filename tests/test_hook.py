@@ -472,3 +472,105 @@ def test_process_age_is_measured_on_windows_only():
         assert isinstance(age, int) and 0 <= age < 600_000
     else:
         assert age is None
+
+
+# -- circuit breaker (ADR 0014) ------------------------------------------------
+def _fake_service_file(home, pid=4242):
+    (home / "service.json").write_text(json.dumps({"port": 9, "token": "t", "pid": pid}), encoding="utf-8")
+
+
+def _counting(monkeypatch, outcome):
+    """Replace query_service; ``outcome()`` returns hits or raises. Returns the call list."""
+    calls = []
+
+    def fake(*a, **k):
+        calls.append(1)
+        return outcome()
+
+    monkeypatch.setattr(hook, "query_service", fake)
+    return calls
+
+
+def _timeout():
+    raise TimeoutError("time budget exhausted")
+
+
+def test_breaker_opens_after_consecutive_timeouts(home, monkeypatch):
+    _fake_service_file(home)
+    set_cfg(home, mode="active", threshold=0.5)
+    calls = _counting(monkeypatch, _timeout)
+    for _ in range(3):
+        assert run(GOOD) == (0, b"")
+    assert run(GOOD) == (0, b"")  # held off: the service is not asked
+    assert len(calls) == 3
+    entry = shadow_lines(home)[-1]
+    assert entry["decision"] == "breaker-open" and 0 < entry["retry_s"] <= 61
+    assert "h" in entry and GOOD not in json.dumps(entry)
+
+
+def test_breaker_ignores_fast_failures(home, monkeypatch):
+    _fake_service_file(home)
+    calls = _counting(monkeypatch, lambda: (_ for _ in ()).throw(ConnectionRefusedError()))
+    for _ in range(5):
+        run(GOOD)
+    assert len(calls) == 5
+    assert hook.read_breaker(str(home), 4242)["fails"] == 0
+
+
+def test_an_answer_closes_the_breaker(home, monkeypatch):
+    _fake_service_file(home)
+    _counting(monkeypatch, _timeout)
+    run(GOOD)
+    run(GOOD)
+    assert hook.read_breaker(str(home), 4242)["fails"] == 2
+    _counting(monkeypatch, lambda: [])
+    run(GOOD)
+    assert hook.read_breaker(str(home), 4242) == {"fails": 0, "until": 0.0}
+
+
+def test_a_new_service_pid_resets_the_breaker(home, monkeypatch):
+    _fake_service_file(home, pid=1)
+    _counting(monkeypatch, _timeout)
+    for _ in range(3):
+        run(GOOD)
+    _fake_service_file(home, pid=2)  # the launcher relaunched the service
+    calls = _counting(monkeypatch, lambda: [])
+    run(GOOD)
+    assert len(calls) == 1 and shadow_lines(home)[-1]["decision"] != "breaker-open"
+
+
+def test_breaker_cooldown_doubles_and_is_capped(home):
+    state, cfg = str(home), dict(hook.DEFAULT_HOOK, breaker_cooldown_s=60, breaker_max_s=200)
+    for _ in range(2):
+        hook.breaker_record(state, 7, cfg, timed_out=True, now=1000.0)
+    assert hook.breaker_retry_in(state, 7, cfg, now=1000.0) == 0  # 2 < 3: still closed
+    waits = []
+    for _ in range(4):  # the 3rd timeout opens it; each failed probe doubles, up to the cap
+        hook.breaker_record(state, 7, cfg, timed_out=True, now=1000.0)
+        waits.append(hook.breaker_retry_in(state, 7, cfg, now=1000.0))
+    assert waits == [60, 120, 200, 200]
+    assert hook.breaker_retry_in(state, 7, cfg, now=1000.0 + 200) == 0  # cooldown over: probe
+
+
+def test_breaker_disabled_or_misconfigured_never_opens(home):
+    state = str(home)
+    for bad in ({"breaker_after": 0}, {"breaker_after": "x"}, {"breaker_cooldown_s": float("nan")}):
+        cfg = dict(hook.DEFAULT_HOOK, **bad)
+        for _ in range(5):
+            hook.breaker_record(state, 7, cfg, timed_out=True, now=1000.0)
+        assert hook.breaker_retry_in(state, 7, cfg, now=1000.0) == 0
+
+
+@pytest.mark.parametrize(
+    "content",
+    ["{roto", "[]", '{"pid": 7, "fails": "3", "until": 1e12}', '{"pid": 7, "fails": 3, "until": "Infinity"}'],
+)
+def test_corrupt_breaker_file_counts_as_closed(home, content):
+    (home / hook.BREAKER_FILE).write_text(content, encoding="utf-8")
+    assert hook.breaker_retry_in(str(home), 7, dict(hook.DEFAULT_HOOK), now=1000.0) == 0
+
+
+def test_breaker_deadline_beyond_the_cap_is_ignored(home):
+    """A clock that went back must not hold the search off for longer than breaker_max_s."""
+    (home / hook.BREAKER_FILE).write_text(json.dumps({"pid": 7, "fails": 9, "until": 10**9}), encoding="utf-8")
+    assert hook.breaker_retry_in(str(home), 7, dict(hook.DEFAULT_HOOK), now=1000.0) == 0

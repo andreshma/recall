@@ -19,6 +19,8 @@ We record significant, hard-to-reverse decisions as ADRs in the
 | [0011](0011-hub-prior-for-the-hook-threshold.md) | Subtract a per-chunk hub prior before the hook threshold | Accepted |
 | [0012](0012-supervise-the-service-from-the-launcher.md) | Supervise the service from the launcher and from inside | Accepted |
 | [0013](0013-library-quality-gate.md) | Gate the library at the index boundary | Accepted |
+| [0014](0014-hook-circuit-breaker.md) | Circuit breaker in the hook against a hung service | Accepted |
+| [0015](0015-deadman-switch-for-a-frozen-service.md) | Dead-man switch for a frozen service | Accepted |
 
 To add one, copy [`template.md`](template.md), take the next number, and add a
 row above.

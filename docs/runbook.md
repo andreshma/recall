@@ -29,7 +29,7 @@ repository.
 | `start.log` | `start-recall.ps1` | Why the service was or was not started at session start. |
 | `unresponsive.json` | `start-recall.ps1` | Session starts that found the service alive but not answering; after 3 over 10 minutes it is replaced (ADR 0012). |
 | `serve.log` | `recall serve` | Search errors by exception type (never the query), engine rebuilds, startup failures, and `slow-search` lines (searches over 1 s with their phase times). |
-| `serve-stderr.log` | `recall serve` | Warnings the service prints (CPU fallback, reload errors); `pythonw` has no console. |
+| `serve-stderr.log` | `recall serve` | Warnings the service prints (CPU fallback, reload errors); `pythonw` has no console. A `Timeout (0:02:00)!` block is the dead-man switch: the process froze, and the stacks below it show the call that hung (ADR 0015). |
 | `shadow.log` (+ `.1`…) | `recall_hook.py` | One line per prompt: hash, scores, decision. Never the prompt text. |
 | `pages.sqlite3` | `tools/build_pages.py` | Optional line → printed page map. |
 | `hub_ref.npz` | `recall serve` | Cached reference vectors of the hub prior (ADR 0011). |
@@ -71,6 +71,7 @@ with no output. What it decided is in `shadow.log`:
 |---|---|
 | `skip-trivial`, `skip-mechanical` | The prompt was not searched (short, a command, an acknowledgement, or a mechanical request). |
 | `service-unavailable` | The service was down, slow, failed the `/proof` check or answered an error; `err` holds the exception type. |
+| `breaker-open` | The last searches against this service pid timed out; the hook skips the search for `retry_s` more seconds (ADR 0014). It resets when the service answers or is relaunched; `breaker.json` holds the count. |
 | `hub-pending` | The service has not loaded the hub prior yet; nothing is injected until it has. |
 | `below-threshold` | No hit cleared `hook.threshold`. |
 | `over-budget` | Hits arrived after the time budget. |

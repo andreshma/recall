@@ -56,6 +56,12 @@ DEFAULT_HOOK = {
     # Weight of the per-chunk hub prior (ADR 0011): the threshold applies to
     # cos - hub_weight * hub. 0 compares the raw cosine.
     "hub_weight": 1.0,
+    # Circuit breaker (ADR 0014): after this many consecutive timeouts against
+    # the same service pid, skip the search for breaker_cooldown_s, doubling on
+    # each further timeout up to breaker_max_s. 0 disables it.
+    "breaker_after": 3,
+    "breaker_cooldown_s": 60,
+    "breaker_max_s": 900,
 }
 
 TRIVIAL = re.compile(
@@ -265,6 +271,92 @@ def log(state: str, name: str, entry: dict) -> None:
             f.write(json.dumps(entry, ensure_ascii=True) + "\n")
     except OSError:
         pass
+
+
+BREAKER_FILE = "breaker.json"
+
+
+def _breaker_settings(cfg: dict) -> tuple[int, float, float]:
+    """``(after, cooldown_s, max_s)`` from the hook config; ``after`` 0 = disabled."""
+    try:
+        after = int(cfg.get("breaker_after", DEFAULT_HOOK["breaker_after"]))
+        base = float(cfg.get("breaker_cooldown_s", DEFAULT_HOOK["breaker_cooldown_s"]))
+        cap = float(cfg.get("breaker_max_s", DEFAULT_HOOK["breaker_max_s"]))
+    except (TypeError, ValueError):
+        return 0, 0.0, 0.0
+    if after <= 0 or not (math.isfinite(base) and math.isfinite(cap)) or base <= 0 or cap <= 0:
+        return 0, 0.0, 0.0
+    return after, base, max(base, cap)
+
+
+def read_breaker(state: str, pid: int) -> dict:
+    """Breaker state for service ``pid``: ``{"fails": int, "until": float}``.
+
+    A file for another pid (the launcher relaunched the service) or an
+    unreadable one counts as closed: a new process gets a fresh start.
+    """
+    closed = {"fails": 0, "until": 0.0}
+    try:
+        with open(os.path.join(state, BREAKER_FILE), encoding="utf-8") as f:
+            b = json.load(f)
+    except (OSError, ValueError):
+        return closed
+    if not isinstance(b, dict) or b.get("pid") != pid:
+        return closed
+    fails, until = b.get("fails"), b.get("until")
+    if not _valid_int(fails, 0, 10**6) or not isinstance(until, (int, float)) or not math.isfinite(until):
+        return closed
+    return {"fails": fails, "until": float(until)}
+
+
+def _write_breaker(state: str, entry: dict) -> None:
+    """Replace the breaker file atomically; I/O errors are ignored (fail-open)."""
+    path = os.path.join(state, BREAKER_FILE)
+    tmp = f"{path}.{os.getpid()}.tmp"
+    try:
+        with open(tmp, "w", encoding="utf-8") as f:
+            json.dump(entry, f)
+        os.replace(tmp, path)
+    except OSError:
+        try:
+            os.remove(tmp)
+        except OSError:
+            pass  # nothing left to clean up, or no access: the breaker stays as it was
+
+
+def breaker_retry_in(state: str, pid: int, cfg: dict, now: float | None = None) -> float:
+    """Seconds the search stays skipped for ``pid``; 0 when the breaker is closed.
+
+    A deadline further away than ``breaker_max_s`` (the clock went back) is
+    ignored rather than trusted.
+    """
+    after, _base, cap = _breaker_settings(cfg)
+    if not after:
+        return 0.0
+    now = time.time() if now is None else now
+    left = read_breaker(state, pid)["until"] - now
+    return left if 0 < left <= cap else 0.0
+
+
+def breaker_record(state: str, pid: int, cfg: dict, timed_out: bool, now: float | None = None) -> None:
+    """Count a timeout against ``pid`` or, after an answer, close the breaker.
+
+    The ``after``-th consecutive timeout opens it for ``cooldown_s``; each one
+    after that (the probe once the cooldown ends) doubles it, up to ``max_s``.
+    Only timeouts count: they are the failures that cost the whole budget.
+    """
+    after, base, cap = _breaker_settings(cfg)
+    if not after:
+        return
+    now = time.time() if now is None else now
+    b = read_breaker(state, pid)
+    if not timed_out:
+        if b["fails"]:
+            _write_breaker(state, {"pid": pid, "fails": 0, "until": 0.0})
+        return
+    fails = b["fails"] + 1
+    until = now + min(cap, base * 2 ** min(fails - after, 30)) if fails >= after else 0.0
+    _write_breaker(state, {"pid": pid, "fails": fails, "until": until})
 
 
 class ServerProofError(Exception):
@@ -579,6 +671,17 @@ def main(stdin=None, out=None) -> int:
     timings: dict = {"pre_ms": int((time.perf_counter() - t0) * 1000)}
     if boot is not None:
         timings["boot_ms"] = boot
+    # Breaker (ADR 0014): a hung service costs the whole budget on every prompt
+    # until the launcher replaces it; keyed by pid, so a new service resets it.
+    try:
+        pid = read_service(state)["pid"]
+    except Exception:
+        pid = None  # the search below fails fast and logs why
+    if pid is not None:
+        wait = breaker_retry_in(state, pid, cfg)
+        if wait:
+            log(state, SHADOW_LOG, {"h": h, "mode": mode, "decision": "breaker-open", "retry_s": int(wait) + 1})
+            return 0
     try:
         hits = query_service(
             state,
@@ -590,6 +693,8 @@ def main(stdin=None, out=None) -> int:
             timings=timings,
         )
     except Exception as e:  # service down / slow / broken: fail-open
+        if pid is not None and isinstance(e, TimeoutError):
+            breaker_record(state, pid, cfg, timed_out=True)
         log(
             state,
             SHADOW_LOG,
@@ -603,6 +708,8 @@ def main(stdin=None, out=None) -> int:
             },
         )
         return 0
+    if pid is not None:
+        breaker_record(state, pid, cfg, timed_out=False)
     weight = hub_weight_of(cfg)
     good = select(hits, float(cfg.get("threshold", DEFAULT_HOOK["threshold"])), int(cfg.get("max_snippets", 3)), weight)
     ms = int((time.perf_counter() - t0) * 1000)

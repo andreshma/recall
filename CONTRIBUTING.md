@@ -75,10 +75,15 @@ universal hashed lock (Windows and Linux runners) and must match the `dev`
 group in `pyproject.toml` (a test checks it). Regenerate each lock with the
 command at the top of its `.in` file.
 
-**Dependency updates.** Dependabot opens PRs that bump `requirements.in` and
-`pyproject.toml` but cannot regenerate the hash-pinned lock, so their CI fails
-on `test_lock_pins_every_input_with_hashes` — on purpose. To take an update:
-check out the PR branch, run the `uv pip compile` command from
+**Dependency updates.** Dependabot opens PRs that bump `pyproject.toml` only:
+`requirements.in` and `requirements.lock` are excluded in
+`.github/dependabot.yml`, because they pin `onnxruntime-directml` (Windows-only
+wheels) and Dependabot resolves on Linux. Such a PR fails
+`test_runtime_dependencies_match_requirements_in` until `requirements.in`
+follows, and `test_lock_pins_every_input_with_hashes` until the lock does — on
+purpose.
+To take an update: check out the PR branch, mirror the bump in
+`requirements.in`, run the `uv pip compile` command from
 `requirements.in` (drop `--offline` if the new wheels are not cached),
 `uv pip sync requirements.lock`, re-run the editable install, run `pytest`
 **and** `pytest -m model` against your index, and push the new lock to the
