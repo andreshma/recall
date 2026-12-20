@@ -9,6 +9,7 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 ## Contents
 
 - [Unreleased](#unreleased)
+- [0.4.6 - 2026-12-20](#046---2026-12-20)
 - [0.4.5 - 2026-12-14](#045---2026-12-14)
 - [0.4.4 - 2026-12-07](#044---2026-12-07)
 - [0.4.3 - 2026-12-06](#043---2026-12-06)
@@ -22,6 +23,8 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - [0.1.0 - 2026-10-27](#010---2026-10-27)
 
 ## [Unreleased]
+
+## [0.4.6] - 2026-12-20
 
 ### Added
 
@@ -557,7 +560,8 @@ translation of the code to English, and the fixes from the
   (`recall_books_search`).
 
 <!-- Versions before 0.3.0 predate the public repository and have no tags. -->
-[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.5...HEAD
+[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.6...HEAD
+[0.4.6]: https://github.com/andreshma/recall/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/andreshma/recall/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/andreshma/recall/compare/v0.4.3...v0.4.4
 [0.4.3]: https://github.com/andreshma/recall/compare/v0.4.2...v0.4.3
