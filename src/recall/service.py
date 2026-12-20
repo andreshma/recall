@@ -567,6 +567,11 @@ class _Handler(BaseHTTPRequestHandler):
     def handle(self):
         try:
             super().handle()
+        except (ConnectionResetError, ConnectionAbortedError, BrokenPipeError):
+            # The client hung up before the answer: the hook gives up at its
+            # 1.5 s budget and logs the timeout itself. A traceback here would
+            # only bury a dead-man dump (ADR 0015) in serve-stderr.log.
+            pass
         except OSError:
             if not self._was_cut:  # the cut read is expected; anything else is reported
                 raise
