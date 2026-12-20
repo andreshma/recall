@@ -29,6 +29,15 @@ version is 0.x, a minor release may contain breaking changes; they are marked
   258 in total. *Hands-On Machine Learning* 2e is the O'Reilly Early Release
   (510 pages, incomplete); its title says so until the final edition replaces it.
 
+### Fixed
+
+- **`serve-stderr.log` filled with `ConnectionResetError` tracebacks.** When the
+  hook gives up at its 1.5 s budget it closes the connection before the answer;
+  the service printed a full traceback for each one (51 in six days), in the
+  same file where the dead-man switch writes its stacks (ADR 0015). A client
+  that hangs up (reset, abort, broken pipe) is now ignored; any other socket
+  error is still reported.
+
 ## [0.4.5] - 2026-12-14
 
 ### Added

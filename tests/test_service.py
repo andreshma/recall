@@ -154,3 +154,34 @@ def test_health_reports_engine_and_metadata_state(service):
     body = json.loads(body)
     assert code == 200 and body["load_error"] is None
     assert body["providers"] is None and body["device_id"] is None and "meta_error" in body
+
+
+@pytest.mark.parametrize("exc", [ConnectionResetError, ConnectionAbortedError, BrokenPipeError])
+def test_client_hang_up_leaves_no_traceback(monkeypatch, exc):
+    """A client that gives up first (the hook at 1.5 s) is not an error: no traceback in serve-stderr.log."""
+    from http.server import BaseHTTPRequestHandler
+
+    from recall.service import _Handler
+
+    def hang_up(self):
+        raise exc(10054, "An existing connection was forcibly closed by the remote host")
+
+    monkeypatch.setattr(BaseHTTPRequestHandler, "handle", hang_up)
+    h = _Handler.__new__(_Handler)
+    h._was_cut = False
+    h.handle()
+
+
+def test_other_socket_errors_are_still_reported(monkeypatch):
+    from http.server import BaseHTTPRequestHandler
+
+    from recall.service import _Handler
+
+    def fail(self):
+        raise OSError(10055, "No buffer space available")
+
+    monkeypatch.setattr(BaseHTTPRequestHandler, "handle", fail)
+    h = _Handler.__new__(_Handler)
+    h._was_cut = False
+    with pytest.raises(OSError):
+        h.handle()
