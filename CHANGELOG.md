@@ -23,6 +23,12 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Added
+
+- Library metadata for 3 more books (machine learning and LLM engineering);
+  258 in total. *Hands-On Machine Learning* 2e is the O'Reilly Early Release
+  (510 pages, incomplete); its title says so until the final edition replaces it.
+
 ## [0.4.5] - 2026-12-14
 
 ### Added

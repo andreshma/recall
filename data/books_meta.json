@@ -1251,6 +1251,18 @@
     ],
     "lang": "en"
   },
+  "designing-ml-systems-huyen": {
+    "title": "Designing Machine Learning Systems",
+    "author": "Huyen",
+    "format": "pdf",
+    "year": 2022,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
   "designing-web-apis-jin": {
     "title": "Designing Web APIs",
     "author": "Jin, Sahni, Shevat",
@@ -1621,6 +1633,18 @@
     "year": 2024,
     "year_source": "copyright",
     "edition": null,
+    "domains": [
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "hands-on-ml-2e-geron": {
+    "title": "Hands-On Machine Learning with Scikit-Learn, Keras, and TensorFlow 2e (Early Release)",
+    "author": "Géron",
+    "format": "pdf",
+    "year": 2019,
+    "year_source": "copyright",
+    "edition": "2a",
     "domains": [
       "ai-ml"
     ],
@@ -2013,6 +2037,19 @@
     "edition": null,
     "domains": [
       "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "llm-engineers-handbook-iusztin": {
+    "title": "LLM Engineer's Handbook",
+    "author": "Iusztin, Labonne",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "devops-cicd"
     ],
     "lang": "en"
   },
