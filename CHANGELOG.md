@@ -24,6 +24,17 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Fixed
+
+- `recall eval` and `tests/test_regression.py` now score the threshold
+  calibration as the hook does: the best `cos − hub_weight × hub` (ADR 0011)
+  among the 8 hits the hook asks for. They compared the first hit's raw cosine
+  with a threshold calibrated on the adjusted score, so with 258 books a
+  negative prompt at raw 0.775 was reported above the 0.76 threshold while the
+  hook scored it 0.755 and did not inject. The `threshold` line names the
+  score it compares and also prints the raw cosines; `recall eval` falls back
+  to raw cosines, and says so, when the hub prior is off or cannot be loaded.
+
 ## [0.4.6] - 2026-12-20
 
 ### Added
