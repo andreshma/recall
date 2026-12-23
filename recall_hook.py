@@ -86,6 +86,60 @@ def is_link_only(prompt: str) -> bool:
     return bool(words) and all(URL_WORD.fullmatch(w) for w in words)
 
 
+# A link or a path with a couple of words around it ("CSV: C:\...\x.csv",
+# "ayúdame mejor: <URL>") has nothing to search for either: the path and URL
+# words matched books about the CSV format and the MSRC (2026-12-23). A path is
+# a drive, UNC or root prefix, two separators, or a separator and a file
+# extension, so "TCP/IP" or "and/or" are words, not paths. Word by word, like
+# is_link_only, to stay linear.
+PATH_WORD = re.compile(r"(?:[A-Za-z]:[\\/]|\\\\|~?/)\S*|\S*[\\/]\S*[\\/]\S*|\S+[\\/]\S*\.\w{1,8}")
+MAX_REF_WORDS = 3
+
+
+def is_reference_only(prompt: str) -> bool:
+    """True if the prompt is links or paths plus at most ``MAX_REF_WORDS`` other words."""
+    words = prompt.split()
+    refs = sum(1 for w in words if URL_WORD.fullmatch(w) or PATH_WORD.fullmatch(w))
+    return refs > 0 and len(words) - refs <= MAX_REF_WORDS
+
+
+# Pasted command output is not the question. 11 of 15 injections between
+# 2026-12-14 and 12-23 came from prompts that were only pasted `aws iam` or
+# PowerShell output: "arn", "iam", "policy" matched security books strongly,
+# and none was relevant. The search uses the user's own text: pasted blocks and
+# console or JSON lines are left out, and if nothing worth a search is left the
+# prompt is skipped ("skip-pasted").
+PASTED_OPEN = "<pasted_content"
+PASTED_CLOSE = "</pasted_content"
+OUTPUT_LINE = re.compile(r'\s*(?:PS [A-Za-z]:\\|[A-Za-z]:\\[^>\n]{0,260}>|\$ |[{}\[\]]|"[^"\n]{0,200}"\s*:)')
+
+
+def _strip_pasted(text: str) -> str:
+    """``text`` without ``<pasted_content ...>...</pasted_content ...>`` blocks (an unclosed one runs to the end)."""
+    low, out, i = text.lower(), [], 0
+    while True:
+        j = low.find(PASTED_OPEN, i)
+        if j < 0:
+            out.append(text[i:])
+            return "".join(out)
+        out.append(text[i:j])
+        k = low.find(PASTED_CLOSE, j)
+        if k < 0:
+            return "".join(out)
+        end = low.find(">", k)
+        i = len(text) if end < 0 else end + 1
+
+
+def own_text(prompt: str) -> str:
+    """What the user wrote: the prompt without pasted blocks and console or JSON output lines."""
+    text = _strip_pasted(prompt)
+    lines = text.splitlines()
+    kept = [ln for ln in lines if not OUTPUT_LINE.match(ln)]
+    if text == prompt and len(kept) == len(lines):
+        return prompt.strip()  # nothing removed: the prompt as typed
+    return "\n".join(ln for ln in kept if ln.strip()).strip()
+
+
 # Mechanical requests (git, files, editing): with 126 books they match real
 # books -- "haz commit..." scores cosine 0.608 against Pro Git, above
 # legitimate queries (0.548) -- and a cosine threshold alone cannot separate them
@@ -128,7 +182,7 @@ def load_hook_config(state: str) -> dict:
 def is_trivial(prompt: str, min_chars: int) -> bool:
     """True for prompts not worth a search."""
     p = prompt.strip()
-    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or is_link_only(p)
+    return len(p) < min_chars or bool(COMMAND.match(p)) or bool(TRIVIAL.match(p)) or is_reference_only(p)
 
 
 def is_mechanical(prompt: str) -> bool:
@@ -659,10 +713,16 @@ def main(stdin=None, out=None) -> int:
     if mode == "off":
         return 0
     h = prompt_hash(prompt, state)
-    if is_trivial(prompt, int(cfg.get("min_prompt_chars", 20))):
+    min_chars = int(cfg.get("min_prompt_chars", 20))
+    if is_trivial(prompt, min_chars):
         log(state, SHADOW_LOG, {"h": h, "mode": mode, "decision": "skip-trivial"})
         return 0
-    if is_mechanical(prompt):
+    query = own_text(prompt)
+    trimmed = query != prompt.strip()
+    if trimmed and is_trivial(query, min_chars):
+        log(state, SHADOW_LOG, {"h": h, "mode": mode, "decision": "skip-pasted"})
+        return 0
+    if is_mechanical(query):
         log(state, SHADOW_LOG, {"h": h, "mode": mode, "decision": "skip-mechanical"})
         return 0
     budget = float(cfg.get("budget_s", 1.5))
@@ -685,7 +745,7 @@ def main(stdin=None, out=None) -> int:
     try:
         hits = query_service(
             state,
-            prompt,
+            query,
             list(cfg.get("collections") or ["books"]),
             budget - (time.perf_counter() - t0),
             int(cfg.get("max_chars", 700)),
@@ -725,6 +785,8 @@ def main(stdin=None, out=None) -> int:
         # replayed over the log; "adj" is what the threshold compared.
         "ids": [x.get("id") if isinstance(x, dict) and isinstance(x.get("id"), int) else None for x in hits[:8]],
     }
+    if trimmed:
+        entry["own_text"] = True  # searched without the pasted output
     if weight:
         adj = [adjusted(x, weight) for x in hits[:8]]
         entry["adj"] = [None if a is None else round(a, 4) for a in adj]

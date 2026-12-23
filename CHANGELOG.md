@@ -34,6 +34,15 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ### Fixed
 
+- The hook searches only what the user wrote. Between 2026-12-14 and 12-23,
+  12 of 15 injections were irrelevant and none was cited
+  (`tools/usefulness_report.py`): 11 came from prompts that were only pasted
+  `aws iam` or PowerShell output, whose words ("arn", "iam", "policy") matched
+  security books. Pasted blocks and console or JSON lines are now left out of
+  the query; a prompt with nothing else is skipped as `skip-pasted`, and a
+  link or path with at most three other words (`CSV: C:\...\x.csv`) is
+  skipped as trivial. Entries searched without the pasted part log
+  `"own_text": true`.
 - `recall eval` and `tests/test_regression.py` now score the threshold
   calibration as the hook does: the best `cos − hub_weight × hub` (ADR 0011)
   among the 8 hits the hook asks for. They compared the first hit's raw cosine

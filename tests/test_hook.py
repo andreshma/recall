@@ -574,3 +574,74 @@ def test_breaker_deadline_beyond_the_cap_is_ignored(home):
     """A clock that went back must not hold the search off for longer than breaker_max_s."""
     (home / hook.BREAKER_FILE).write_text(json.dumps({"pid": 7, "fails": 9, "until": 10**9}), encoding="utf-8")
     assert hook.breaker_retry_in(str(home), 7, dict(hook.DEFAULT_HOOK), now=1000.0) == 0
+
+
+# -- search only the user's own text (2026-12-23: 12 of 15 injections were
+# irrelevant; 11 came from prompts that were only pasted command output) ------
+PASTED_ONLY = (
+    '<pasted_content id="0c67">\nPS C:\\Users\\u> aws iam list-attached-user-policies --user-name dev1\n'
+    '{\n  "AttachedPolicies": [\n    {\n      "PolicyName": "Demo-IAM",\n'
+    '      "PolicyArn": "arn:aws:iam::123456789012:policy/Demo-IAM"\n    }\n  ]\n}\n</pasted_content id="0c67">'
+)
+CONSOLE_ONLY = (
+    "PS C:\\Users\\u> aws iam simulate-principal-policy --policy-source-arn arn:aws:iam::1:user/dev1\n"
+    '{\n    "EvaluationResults": [\n        {\n            "EvalActionName": "iam:GetPolicy",\n'
+    '            "EvalDecision": "allowed"\n        }\n    ]\n}'
+)
+
+
+@pytest.mark.parametrize("prompt", [PASTED_ONLY, CONSOLE_ONLY, PASTED_ONLY + "\nesto salió"])
+def test_pasted_output_alone_is_not_searched(home, service, prompt):
+    set_cfg(home, mode="active", threshold=0.0)
+    assert run(prompt)[1] == b""
+    assert shadow_lines(home)[-1]["decision"] == "skip-pasted"
+
+
+def test_own_text_strips_pasted_blocks_and_console_lines():
+    assert hook.own_text(PASTED_ONLY + "\n¿por qué el boundary niega us-west-2 si lo agregué?") == (
+        "¿por qué el boundary niega us-west-2 si lo agregué?"
+    )
+    assert hook.own_text(CONSOLE_ONLY) == ""
+    assert hook.own_text('<pasted_content id="1">\ncortado sin cierre') == ""  # truncated block
+    assert hook.own_text(GOOD) == GOOD
+
+
+def test_the_question_around_pasted_output_is_what_gets_searched(home, monkeypatch):
+    seen = []
+
+    def fake(state, prompt, *a, **k):
+        seen.append(prompt)
+        return []
+
+    set_cfg(home, mode="active", threshold=0.5)
+    monkeypatch.setattr(hook, "query_service", fake)
+    question = "¿cómo diseño un permissions boundary que limite regiones sin romper la lectura de IAM?"
+    run(PASTED_ONLY + "\n" + question)
+    assert seen == [question]
+    entry = shadow_lines(home)[-1]
+    assert entry["decision"] == "below-threshold" and entry["own_text"] is True
+    run(GOOD)
+    assert seen[-1] == GOOD and "own_text" not in shadow_lines(home)[-1]
+
+
+@pytest.mark.parametrize(
+    "prompt",
+    [
+        "CSV: C:\\Users\\u\\Downloads\\audit\\pendientes-2026-12-22.csv",
+        "ayúdame mejor: https://msrc.microsoft.com/report/vulnerability/new",
+        "mira /home/u/proyecto/docs/adr/0011-hub-prior.md",
+    ],
+)
+def test_a_path_or_link_with_a_couple_of_words_is_trivial(prompt):
+    assert hook.is_trivial(prompt, 20)
+
+
+def test_a_path_with_a_real_question_is_still_searched():
+    assert not hook.is_trivial("revisa C:\\repo\\docs\\adr\\0011.md y dime si el prior penaliza bien los hubs", 20)
+
+
+def test_own_text_is_linear_on_adversarial_input():
+    t = time.perf_counter()
+    hook.own_text("<pasted_content" * 20000 + "\n" + "PS C:\\" * 20000)
+    hook.is_trivial("C:\\" * 20000 + " x", 20)
+    assert time.perf_counter() - t < 0.5
