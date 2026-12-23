@@ -537,8 +537,12 @@ Get-Content "$env:USERPROFILE\.claude\settings.json" -Raw | ConvertFrom-Json | O
   token from `service.json`, after the service has passed the `/proof` check
   (§6).
 - Skips trivial prompts (short, `/`, `!`, `#` commands, confirmations like "ok"
-  or "continue") and mechanical requests (git, file operations, edits; see
-  `MECHANICAL` in `recall_hook.py`).
+  or "continue", a link or path with at most three other words) and mechanical
+  requests (git, file operations, edits; see `MECHANICAL` in `recall_hook.py`).
+- Searches only what the user wrote: pasted blocks (`<pasted_content>`) and
+  console or JSON output lines are left out of the query. If nothing worth a
+  search is left, the prompt is skipped as `skip-pasted`; when something was
+  left out, the log entry has `"own_text": true`.
 - Injects up to `max_snippets` passages of `max_chars`, one per file, only when
   some hit's `cos - hub_weight * hub` clears `threshold`. `hub` is how close
   the chunk is to generic coding prompts (ADR 0011): chapters that match almost
@@ -839,7 +843,7 @@ All are run as `.venv\Scripts\python.exe -I -m recall <command>`. Examples:
 | Symptom | Likely cause / fix |
 |---|---|
 | The first prompt of a session gets no context | Expected: the service is still loading the model. Later prompts work. |
-| The hook never injects | It is in `shadow` mode (the default), the threshold is too high for the model, or the prompt was skipped as trivial/mechanical. Check `shadow.log` decisions. |
+| The hook never injects | It is in `shadow` mode (the default), the threshold is too high for the model, or the prompt was skipped as trivial, mechanical or pasted output. Check `shadow.log` decisions. |
 | `recall status` shows the service as unavailable | Run `start-recall.ps1` and look at `%LOCALAPPDATA%\recall\start.log`; with no index, nothing starts. |
 | `shadow.log` shows `HTTPError` on every prompt | Look at `serve.log`. `rebuild` lines mean the service recreated the model session; `give-up` means it shut down, and the next session start relaunches it. |
 | `shadow.log` shows `service-unavailable` (`TimeoutError`) on every prompt and `start.log` says "alive but not answering /health" | An embedding call hung (a lost DirectML device after a suspend or a driver reset). Since 0.4.3 the service exits by itself after 60 s (`serve.log`: `give-up … has hung`) and the next session starts a clean one; if the whole process froze, the dead-man switch ends it after 120 s and leaves every thread's stack in `serve-stderr.log` (`Timeout (0:02:00)!`, ADR 0015); with an older service, stop it (pid in `service.json`) and run `start-recall.ps1`. |
