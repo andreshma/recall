@@ -616,6 +616,20 @@ If `config.json` already exists, edit its `"hook"` section instead of
 overwriting the file. Back to shadow: `"mode": "shadow"`. Turn it off without
 uninstalling: `"mode": "off"`.
 
+Once active, check whether the injections are used:
+
+```powershell
+.venv\Scripts\python.exe -I tools\usefulness_report.py --since 2026-12-14
+```
+
+It reads the Claude Code transcripts (`%USERPROFILE%\.claude\projects`, or
+`--root`) and classifies each injected turn as `cited` (the answer names an
+injected book by title, authors or folder), `searched` (no citation, but Claude
+called `recall_books_search` or `recall_books_read`) or `ignored`, and counts
+proactive searches in turns without an injection. It prints counts and book
+folders only, never prompt or answer text. A low `useful` rate means the
+injections miss, not that the hook should inject more often.
+
 ## 10. Configuration
 
 `%LOCALAPPDATA%\recall\config.json` (or `$RECALL_HOME\config.json`) is optional

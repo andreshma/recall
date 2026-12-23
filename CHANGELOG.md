@@ -24,6 +24,14 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Added
+
+- `tools/usefulness_report.py`: measures whether the hook's injections are
+  used. It reads the Claude Code transcripts and classifies each injected turn
+  as `cited`, `searched` (Claude went on to call `recall_books_search` or
+  `recall_books_read`) or `ignored`, and counts proactive searches in turns
+  without an injection. Prints counts and book folders only.
+
 ### Fixed
 
 - `recall eval` and `tests/test_regression.py` now score the threshold
