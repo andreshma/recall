@@ -88,6 +88,7 @@ Each searched entry also carries `ms` (total) split into `pre_ms` (hook setup), 
 | The hook never injects | [USAGE §15](USAGE.md#15-troubleshooting) |
 | Review what it would inject, pick a threshold | `tools\shadow_report.py`: [USAGE §9](USAGE.md#9-from-shadow-mode-to-active) |
 | Switch between `shadow`, `active` and `off` | [USAGE §9](USAGE.md#9-from-shadow-mode-to-active) |
+| Are the injections used (cited or followed by a search)? | `tools\usefulness_report.py`: [USAGE §9](USAGE.md#9-from-shadow-mode-to-active) |
 | What the hook does and how it is wired | [USAGE §7.3–7.4](USAGE.md#74-what-the-hook-does) |
 
 ## 5. Index
