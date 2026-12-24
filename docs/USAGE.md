@@ -540,7 +540,8 @@ Get-Content "$env:USERPROFILE\.claude\settings.json" -Raw | ConvertFrom-Json | O
   or "continue", a link or path with at most three other words) and mechanical
   requests (git, file operations, edits; see `MECHANICAL` in `recall_hook.py`).
 - Searches only what the user wrote: pasted blocks (`<pasted_content>`) and
-  console or JSON output lines are left out of the query. If nothing worth a
+  console, JSON or table output lines (aligned columns, dashed separators, rows
+  of numbers) are left out of the query. If nothing worth a
   search is left, the prompt is skipped as `skip-pasted`; when something was
   left out, the log entry has `"own_text": true`.
 - Injects up to `max_snippets` passages of `max_chars`, one per file, only when
