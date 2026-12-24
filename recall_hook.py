@@ -112,6 +112,26 @@ def is_reference_only(prompt: str) -> bool:
 PASTED_OPEN = "<pasted_content"
 PASTED_CLOSE = "</pasted_content"
 OUTPUT_LINE = re.compile(r'\s*(?:PS [A-Za-z]:\\|[A-Za-z]:\\[^>\n]{0,260}>|\$ |[{}\[\]]|"[^"\n]{0,200}"\s*:)')
+# A short paste arrives without <pasted_content> tags, and Format-Table output
+# was taken for the user's text (real test, 2026-12-23): a line with columns
+# aligned by three or more spaces between words, or a dashed separator row, is
+# output. Prose has at most two spaces in a row; leading indentation is not a gap.
+COLUMN_GAP = re.compile(r"\S {3,}\S")
+SEPARATOR_ROW = re.compile(r"\s*-{2,}(?:\s+-{2,})*\s*$")
+# Right-aligned rows can have only two spaces between columns
+# ("logioptionsplus_agent  5112 20704.78"): a line where at least half of two
+# or more words are numbers is a data row, not a sentence.
+NUMBER_WORD = re.compile(r"[-+]?\d[\d.,:/%]*[A-Za-z%]{0,3}")
+
+
+def _is_data_row(line: str) -> bool:
+    words = line.split()
+    return len(words) >= 2 and 2 * sum(1 for w in words if NUMBER_WORD.fullmatch(w)) >= len(words)
+
+
+def _is_output(line: str) -> bool:
+    """Console prompt, JSON, aligned columns, a table separator or a row of numbers."""
+    return bool(OUTPUT_LINE.match(line) or COLUMN_GAP.search(line) or SEPARATOR_ROW.match(line)) or _is_data_row(line)
 
 
 def _strip_pasted(text: str) -> str:
@@ -131,10 +151,10 @@ def _strip_pasted(text: str) -> str:
 
 
 def own_text(prompt: str) -> str:
-    """What the user wrote: the prompt without pasted blocks and console or JSON output lines."""
+    """What the user wrote: the prompt without pasted blocks and console, JSON or table output lines."""
     text = _strip_pasted(prompt)
     lines = text.splitlines()
-    kept = [ln for ln in lines if not OUTPUT_LINE.match(ln)]
+    kept = [ln for ln in lines if not _is_output(ln)]
     if text == prompt and len(kept) == len(lines):
         return prompt.strip()  # nothing removed: the prompt as typed
     return "\n".join(ln for ln in kept if ln.strip()).strip()

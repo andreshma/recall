@@ -644,4 +644,30 @@ def test_own_text_is_linear_on_adversarial_input():
     t = time.perf_counter()
     hook.own_text("<pasted_content" * 20000 + "\n" + "PS C:\\" * 20000)
     hook.is_trivial("C:\\" * 20000 + " x", 20)
+    hook.own_text("a" + " " * 50000 + "\n" + "-- " * 20000 + "x")
     assert time.perf_counter() - t < 0.5
+
+
+# Real test 2026-12-23: a short paste reaches the hook without <pasted_content>
+# tags, and Format-Table output (aligned columns, a dashed separator) was taken
+# for the user's own text and searched.
+TABLE_ONLY = (
+    "\nName                     Id      CPU\n----                     --      ---\n"
+    "pythonw               55212 33700.77\ndllhost               27936 32612.83\n"
+    "logioptionsplus_agent  5112 20704.78"
+)
+
+
+def test_table_output_alone_is_not_searched(home, service):
+    set_cfg(home, mode="active", threshold=0.0)
+    assert run(TABLE_ONLY)[1] == b""
+    assert shadow_lines(home)[-1]["decision"] == "skip-pasted"
+
+
+def test_the_question_under_a_pasted_table_is_kept():
+    q = "¿cómo diagnostico qué proceso está consumiendo CPU de forma sostenida?"
+    assert hook.own_text(TABLE_ONLY + "\n" + q) == q
+    prose = "Primero revisa el plan.  Después el código, con calma y sin prisa."  # two spaces: prose
+    assert hook.own_text(prose) == prose
+    for sentence in ("En 2024 vendimos 300 unidades del plan base", "sube el timeout de 30 a 60 s"):
+        assert hook.own_text(sentence) == sentence
