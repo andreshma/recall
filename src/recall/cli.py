@@ -198,14 +198,28 @@ def cmd_status(a) -> int:
 
 def cmd_eval(a) -> int:
     """Regression over the book queries."""
-    from .evaluation import evaluate, load_queries
+    from .evaluation import evaluate, hook_weight, install_hub, load_queries
 
     queries = Path(a.queries) if a.queries else DEFAULT_QUERIES
     if not queries.is_file():
         # The labeled sets live in the source checkout (tests/data), not in the wheel.
         print(f"recall eval: query set not found: {queries}; pass --queries FILE", file=sys.stderr)
         return 2
-    res = evaluate(_searcher(config.load()), load_queries(queries))
+    cfg = config.load()
+    searcher = _searcher(cfg)
+    weight = hook_weight(cfg)
+    if weight:
+        # The hook's threshold applies to cos - hub_weight * hub (ADR 0011):
+        # calibrating against raw cosines reported false alarms.
+        try:
+            if not install_hub(searcher, cfg, config.home()):
+                weight = 0.0
+        except Exception as e:
+            print(
+                f"recall eval: hub prior unavailable ({type(e).__name__}: {e}); comparing raw cosines", file=sys.stderr
+            )
+            weight = 0.0
+    res = evaluate(searcher, load_queries(queries), hub_weight=weight)
     for g, v in res["groups"].items():
         if v is None:  # group with no queries in this set
             print(f"{g:16s} n= 0")
@@ -213,7 +227,11 @@ def cmd_eval(a) -> int:
         print(f"{g:16s} n={v['n']:2d} R@5={v['r5']:.2f} MRR={v['mrr']:.2f}")
     c = res["calibration"]
     print(f"latency p50={res['latency_s']['p50']:.3f}s max={res['latency_s']['max']:.3f}s")
-    print(f"threshold: positives min={c['pos_min']:.3f}  negatives max={c['neg_max']:.3f}")
+    thr = float(cfg.get("hook", {}).get("threshold", 0.0))
+    print(
+        f"threshold {thr:.2f} vs {c['score']}: positives min={c['pos_min']:.3f}  negatives max={c['neg_max']:.3f}"
+        f"  (raw cos: {c['pos_min_cos']:.3f} / {c['neg_max_cos']:.3f})"
+    )
     if a.out:
         Path(a.out).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     return 0

@@ -141,13 +141,15 @@
    "path": [
     "microservices-patterns-richardson[\\\\/]21-3-3",
     "enterprise-integration-patterns[\\\\/]16-10",
-    "web-scalability-ejsmont[\\\\/]12-chapter-7"
+    "web-scalability-ejsmont[\\\\/]12-chapter-7",
+    "foundations-scalable-systems-gorton[\\\\/]10-chapter-7"
    ]
   },
   "book": [
    "microservices-patterns-richardson",
    "enterprise-integration-patterns",
-   "web-scalability-ejsmont"
+   "web-scalability-ejsmont",
+   "foundations-scalable-systems-gorton"
   ]
  },
  {
@@ -160,13 +162,15 @@
    "path": [
     "microservices-patterns-richardson[\\\\/]21-3-3",
     "enterprise-integration-patterns[\\\\/]16-10",
-    "web-scalability-ejsmont[\\\\/]12-chapter-7"
+    "web-scalability-ejsmont[\\\\/]12-chapter-7",
+    "foundations-scalable-systems-gorton[\\\\/]10-chapter-7"
    ]
   },
   "book": [
    "microservices-patterns-richardson",
    "enterprise-integration-patterns",
-   "web-scalability-ejsmont"
+   "web-scalability-ejsmont",
+   "foundations-scalable-systems-gorton"
   ]
  },
  {
@@ -288,12 +292,14 @@
   "rel": {
    "path": [
     "threat-modeling-tarandach[\\\\/]08-chapter-3",
-    "mastering-api-architecture[\\\\/]10-chapter-6"
+    "mastering-api-architecture[\\\\/]10-chapter-6",
+    "ai-under-attack-kimmerle[\\\\/]05-2"
    ]
   },
   "book": [
    "threat-modeling-tarandach",
-   "mastering-api-architecture"
+   "mastering-api-architecture",
+   "ai-under-attack-kimmerle"
   ]
  },
  {
@@ -305,12 +311,14 @@
   "rel": {
    "path": [
     "threat-modeling-tarandach[\\\\/]08-chapter-3",
-    "mastering-api-architecture[\\\\/]10-chapter-6"
+    "mastering-api-architecture[\\\\/]10-chapter-6",
+    "ai-under-attack-kimmerle[\\\\/]05-2"
    ]
   },
   "book": [
    "threat-modeling-tarandach",
-   "mastering-api-architecture"
+   "mastering-api-architecture",
+   "ai-under-attack-kimmerle"
   ]
  },
  {

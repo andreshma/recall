@@ -26,8 +26,10 @@ FLOORS = {
     "ES->EN (cross)": {"r5": 0.90, "mrr": 0.78},
 }
 # The hook threshold is the one in the production config (cfg["hook"]["threshold"]:
-# 0.75 with E5; 0.58 was gemma-300m's, cosine scales differ per model).
-# Measured with E5: negatives <= 0.726; positives >= 0.75 in 29 of 30.
+# 0.76 with E5 since 2026-11-26; 0.58 was gemma-300m's, cosine scales differ per
+# model). It applies to cos - hub_weight * hub (ADR 0011), so the calibration is
+# scored that way. Raw cosines, 258 books (2026-12-21): negatives <= 0.775,
+# above the threshold, while the hook scored that prompt 0.755 and did not inject.
 MIN_POSITIVE_SHARE = 0.80
 LATENCY_P50_S = 1.0
 
@@ -45,7 +47,7 @@ def real():
     os.environ["RECALL_HOME"] = str(real_home)
     try:
         from recall import config, store
-        from recall.evaluation import evaluate, load_queries
+        from recall.evaluation import evaluate, hook_weight, install_hub, load_queries
         from recall.indexer import discover
         from recall.search import make_searcher
 
@@ -59,7 +61,11 @@ def real():
         missing = len(set(found) - indexed)
         if missing > 0.05 * len(found):
             pytest.skip(f"incomplete index ({missing}/{len(found)} files missing)")
-        res = evaluate(make_searcher(cfg, db), load_queries(QUERIES))
+        searcher = make_searcher(cfg, db)
+        weight = hook_weight(cfg)
+        if weight and not install_hub(searcher, cfg, real_home):
+            weight = 0.0
+        res = evaluate(searcher, load_queries(QUERIES), hub_weight=weight)
         res["threshold"] = cfg["hook"]["threshold"]
         yield res
     finally:
@@ -78,7 +84,8 @@ def test_recall_floors(real, group):
 
 def test_threshold_separates_good_from_trivial(real):
     """No negative that passes the hook filters reaches the threshold, while at
-    least 80 % of the positives do; no positive is skipped by the filter."""
+    least 80 % of the positives do; no positive is skipped by the filter. Scored
+    as the hook scores (cos - hub_weight * hub)."""
     thr = real["threshold"]
     c = real["calibration"]
     assert c["neg_max"] < thr, [n for n in c["neg_detail"] if not n["skipped"]]

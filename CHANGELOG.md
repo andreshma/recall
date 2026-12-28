@@ -9,6 +9,7 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 ## Contents
 
 - [Unreleased](#unreleased)
+- [0.4.7 - 2026-12-28](#047---2026-12-28)
 - [0.4.6 - 2026-12-20](#046---2026-12-20)
 - [0.4.5 - 2026-12-14](#045---2026-12-14)
 - [0.4.4 - 2026-12-07](#044---2026-12-07)
@@ -23,6 +24,39 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 - [0.1.0 - 2026-10-27](#010---2026-10-27)
 
 ## [Unreleased]
+
+## [0.4.7] - 2026-12-28
+
+### Added
+
+- `tools/usefulness_report.py`: measures whether the hook's injections are
+  used. It reads the Claude Code transcripts and classifies each injected turn
+  as `cited`, `searched` (Claude went on to call `recall_books_search` or
+  `recall_books_read`) or `ignored`, and counts proactive searches in turns
+  without an injection. Prints counts and book folders only.
+
+### Fixed
+
+- The hook searches only what the user wrote. Between 2026-12-14 and 12-23,
+  12 of 15 injections were irrelevant and none was cited
+  (`tools/usefulness_report.py`): 11 came from prompts that were only pasted
+  `aws iam` or PowerShell output, whose words ("arn", "iam", "policy") matched
+  security books. Pasted blocks and console or JSON lines are now left out of
+  the query; a prompt with nothing else is skipped as `skip-pasted`, and a
+  link or path with at most three other words (`CSV: C:\...\x.csv`) is
+  skipped as trivial. Entries searched without the pasted part log
+  `"own_text": true`. A short paste can reach the hook without the
+  `<pasted_content>` tags, so table output is recognized by its shape: columns
+  separated by three or more spaces, dashed separator rows, and rows where at
+  least half the words are numbers.
+- `recall eval` and `tests/test_regression.py` now score the threshold
+  calibration as the hook does: the best `cos − hub_weight × hub` (ADR 0011)
+  among the 8 hits the hook asks for. They compared the first hit's raw cosine
+  with a threshold calibrated on the adjusted score, so with 258 books a
+  negative prompt at raw 0.775 was reported above the 0.76 threshold while the
+  hook scored it 0.755 and did not inject. The `threshold` line names the
+  score it compares and also prints the raw cosines; `recall eval` falls back
+  to raw cosines, and says so, when the hub prior is off or cannot be loaded.
 
 ## [0.4.6] - 2026-12-20
 
@@ -560,7 +594,8 @@ translation of the code to English, and the fixes from the
   (`recall_books_search`).
 
 <!-- Versions before 0.3.0 predate the public repository and have no tags. -->
-[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.6...HEAD
+[Unreleased]: https://github.com/andreshma/recall/compare/v0.4.7...HEAD
+[0.4.7]: https://github.com/andreshma/recall/compare/v0.4.6...v0.4.7
 [0.4.6]: https://github.com/andreshma/recall/compare/v0.4.5...v0.4.6
 [0.4.5]: https://github.com/andreshma/recall/compare/v0.4.4...v0.4.5
 [0.4.4]: https://github.com/andreshma/recall/compare/v0.4.3...v0.4.4

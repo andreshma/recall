@@ -69,7 +69,7 @@ with no output. What it decided is in `shadow.log`:
 
 | `decision` | Meaning |
 |---|---|
-| `skip-trivial`, `skip-mechanical` | The prompt was not searched (short, a command, an acknowledgement, or a mechanical request). |
+| `skip-trivial`, `skip-mechanical`, `skip-pasted` | The prompt was not searched (short, a command, an acknowledgement, a link or path with a couple of words, a mechanical request, or only pasted output). |
 | `service-unavailable` | The service was down, slow, failed the `/proof` check or answered an error; `err` holds the exception type. |
 | `breaker-open` | The last searches against this service pid timed out; the hook skips the search for `retry_s` more seconds (ADR 0014). It resets when the service answers or is relaunched; `breaker.json` holds the count. |
 | `hub-pending` | The service has not loaded the hub prior yet; nothing is injected until it has. |
@@ -88,6 +88,7 @@ Each searched entry also carries `ms` (total) split into `pre_ms` (hook setup), 
 | The hook never injects | [USAGE §15](USAGE.md#15-troubleshooting) |
 | Review what it would inject, pick a threshold | `tools\shadow_report.py`: [USAGE §9](USAGE.md#9-from-shadow-mode-to-active) |
 | Switch between `shadow`, `active` and `off` | [USAGE §9](USAGE.md#9-from-shadow-mode-to-active) |
+| Are the injections used (cited or followed by a search)? | `tools\usefulness_report.py`: [USAGE §9](USAGE.md#9-from-shadow-mode-to-active) |
 | What the hook does and how it is wired | [USAGE §7.3–7.4](USAGE.md#74-what-the-hook-does) |
 
 ## 5. Index
