@@ -45,7 +45,7 @@ version is 0.x, a minor release may contain breaking changes; they are marked
   the query; a prompt with nothing else is skipped as `skip-pasted`, and a
   link or path with at most three other words (`CSV: C:\...\x.csv`) is
   skipped as trivial. Entries searched without the pasted part log
-  `"own_text": true`. A short paste reaches the hook without the
+  `"own_text": true`. A short paste can reach the hook without the
   `<pasted_content>` tags, so table output is recognized by its shape: columns
   separated by three or more spaces, dashed separator rows, and rows where at
   least half the words are numbers.
