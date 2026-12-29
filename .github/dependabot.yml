@@ -25,6 +25,13 @@ updates:
     # it moves.
     ignore:
       - dependency-name: onnxruntime
+      # tokenizers 1.0 redesigned the API (no Tokenizer.encode_batch,
+      # no_truncation or enable_truncation; encoding goes through compile()),
+      # so embedder.py does not start on it (checked 2026-12-28). Moving to 1.x
+      # is a deliberate migration that must prove identical token ids on the
+      # library; until then only 0.x updates are proposed.
+      - dependency-name: tokenizers
+        update-types: ["version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: "/"
