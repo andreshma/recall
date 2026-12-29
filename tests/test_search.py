@@ -126,7 +126,13 @@ def test_background_refresh_swaps_without_blocking(indexed):
 
 
 def _other_library(tmp_path):
-    lib2 = tmp_path / "books2" / "_md"
+    """A second library whose files sort before the fixture's on every OS.
+
+    The indexer assigns ids in full-path order. ``books2`` sorted first only on
+    Windows (``\\`` > ``2``); on Linux ``books/`` won (``/`` < ``2``), every id
+    kept its chunk and the stale-snapshot test checked nothing.
+    """
+    lib2 = tmp_path / "a-books" / "_md"
     (lib2 / "aaa-other").mkdir(parents=True)
     (lib2 / "aaa-other" / "01-x.md").write_text(
         "# Cooking — Chapter 1\n\n# Soup\n\n" + para("Boil water and add salt and onions to the soup pot.", 4000),
@@ -146,7 +152,19 @@ def test_stale_snapshot_never_pairs_a_vector_with_another_chunks_text(indexed, t
     s.min_reload_s = 3600
     before = s.search("error budget burn rate", k=1)[0]
     assert before["book"] == "Site Reliability Engineering"
+
+    def texts():
+        con = sqlite3.connect(str(db))
+        try:
+            return dict(con.execute("select id, text from chunks"))
+        finally:
+            con.close()
+
+    old = texts()
     Indexer(db, emb, quiet=True).run({"books": {"roots": [str(_other_library(tmp_path)), str(lib)]}}, rebuild=True)
+    new = texts()
+    # The scenario must really happen: some ids now hold another chunk's text.
+    assert any(new.get(i) != t for i, t in old.items()), "the rebuild kept every id: nothing stale to catch"
     for h in s.search("error budget burn rate", k=5):  # stale snapshot: nothing mismatched
         assert "error budget" in h["text"].lower() or "burn rate" in h["text"].lower(), h["text"][:80]
     after = s.search("error budget burn rate", k=1)[0]  # reloaded
