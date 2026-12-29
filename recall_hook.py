@@ -688,7 +688,7 @@ def process_age_ms() -> int | None:
     bridge. This is the part of the real latency the log did not show (audit
     2026-12-07, #11).
     """
-    if os.name != "nt":
+    if sys.platform != "win32":  # not os.name: mypy narrows on sys.platform
         return None
     try:
         import ctypes

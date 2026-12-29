@@ -143,7 +143,9 @@ def pid_alive(pid: int) -> bool:
     """True if a process with that pid exists (Windows and POSIX)."""
     if pid <= 0:
         return False
-    if os.name == "nt":
+    # sys.platform, not os.name: mypy narrows on it and skips the Windows-only
+    # ctypes calls when it type-checks on Linux.
+    if sys.platform == "win32":
         import ctypes
 
         k32 = ctypes.windll.kernel32
@@ -168,7 +170,7 @@ def is_python_process(pid: int) -> bool:
     another program; without this check recall would think it is already
     running and would not start until that program exited.
     """
-    if os.name != "nt":
+    if sys.platform != "win32":
         return True
     import ctypes
     from ctypes import wintypes
