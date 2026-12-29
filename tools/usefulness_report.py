@@ -1,6 +1,9 @@
 """Measure whether the hook's injections are used by Claude.
 
-    .venv\\Scripts\\python.exe -I tools\\usefulness_report.py [--since 2026-12-14] [--root PATH] [--json]
+    .venv\\Scripts\\python.exe -I tools\\usefulness_report.py [--since 2026-12-14] [--root PATH ...] [--json]
+
+Pass ``--root`` once per Claude install (Windows and WSL keep separate
+transcripts); the summary adds them up and ``by_root`` splits them.
 
 ``shadow.log`` says how often the hook injects, not whether the passages help.
 Claude Code transcripts (``~/.claude/projects/*/*.jsonl``) keep both the
@@ -202,23 +205,50 @@ def summarize(turns: list[dict[str, Any]]) -> dict[str, Any]:
         "cite_rate": round(c["cited"] / n, 3) if n else None,
         "proactive_searches": sum(1 for t in turns if t["outcome"] == "proactive"),
         "by_book": by_book,
+        "by_root": _by_root(turns),
     }
+
+
+def _by_root(turns: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+    """Turns, injections and proactive searches per transcript root, in order seen."""
+    out: dict[str, dict[str, int]] = {}
+    for t in turns:
+        r = out.setdefault(t.get("root", ""), {"turns": 0, "injections": 0, "proactive_searches": 0})
+        r["turns"] += 1
+        r["injections"] += bool(t["sources"])
+        r["proactive_searches"] += t["outcome"] == "proactive"
+    return out
 
 
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=(__doc__ or "").splitlines()[0])
-    ap.add_argument("--root", type=Path, default=Path.home() / ".claude" / "projects")
+    ap.add_argument(
+        "--root",
+        type=Path,
+        action="append",
+        help="transcripts folder; repeat it to add up several Claude installs (e.g. Windows and WSL)."
+        " Default: ~/.claude/projects",
+    )
     ap.add_argument("--since", help="ISO date, e.g. 2026-12-14")
     ap.add_argument("--json", action="store_true", help="machine-readable output")
     args = ap.parse_args(argv)
-    if not args.root.is_dir():
-        print(f"no transcripts at {args.root}", file=sys.stderr)
+    roots: list[Path] = args.root or [Path.home() / ".claude" / "projects"]
+    missing = [r for r in roots if not r.is_dir()]
+    if missing:
+        # A wrong path must not pass for "no usage there".
+        print("no transcripts at " + ", ".join(map(str, missing)), file=sys.stderr)
         return 1
-    s = summarize(scan(args.root, args.since))
+    turns: list[dict[str, Any]] = []
+    for r in roots:
+        turns += [{**t, "root": str(r)} for t in scan(r, args.since)]
+    s = summarize(turns)
     if args.json:
         print(json.dumps(s, indent=1, ensure_ascii=False))
         return 0
     print(f"turns {s['turns']}  injections {s['injections']}  proactive searches {s['proactive_searches']}")
+    if len(roots) > 1:
+        for r, v in s["by_root"].items():
+            print(f"  {r}: turns {v['turns']}  injections {v['injections']}  proactive {v['proactive_searches']}")
     if s["injections"]:
         print(
             f"cited {s['cited']}  searched {s['searched']}  ignored {s['ignored']}"

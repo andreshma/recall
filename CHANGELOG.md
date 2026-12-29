@@ -25,6 +25,14 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Changed
+
+- `tools/usefulness_report.py` accepts `--root` more than once and adds the
+  transcript folders up, with a per-root split (`by_root`). Windows and WSL
+  keep separate transcripts: on 2026-12-28 the Windows folder held 43 of the
+  754 turns since the hook fix, so a single-root run judged the
+  proactive-use rule on 6 % of the work. A missing root is an error.
+
 ## [0.4.7] - 2026-12-28
 
 ### Added
