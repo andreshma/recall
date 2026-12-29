@@ -635,6 +635,12 @@ proactive searches in turns without an injection. It prints counts and book
 folders only, never prompt or answer text. A low `useful` rate means the
 injections miss, not that the hook should inject more often.
 
+If you also run Claude Code in WSL, its transcripts live apart
+(`~/.claude/projects` inside WSL). Pass `--root` once per install so the
+report adds them up and splits them per root (`by_root`); measuring only one
+of them can miss most of the usage. A `--root` that does not exist is an
+error, not zero usage.
+
 ## 10. Configuration
 
 `%LOCALAPPDATA%\recall\config.json` (or `$RECALL_HOME\config.json`) is optional

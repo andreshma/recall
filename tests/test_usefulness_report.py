@@ -131,3 +131,39 @@ def test_since_filters_by_turn_start_and_subagent_files_are_skipped(tmp_path):
 
 def test_summary_rate_is_none_without_injections():
     assert ur.summarize([])["useful_rate"] is None
+
+
+# Several roots (2026-12-28: the Windows-only run saw 43 turns while WSL had
+# 711, so the first conclusion about the rule was drawn from 6 % of the work).
+def test_several_roots_are_added_up_and_reported_per_root(tmp_path, capsys):
+    win, wsl = tmp_path / "win", tmp_path / "wsl"
+    write(
+        win / "p" / "a.jsonl",
+        [
+            prompt("2026-12-24T10:00:00Z"),
+            injection("2026-12-24T10:00:01Z", PYTEST),
+            say("2026-12-24T10:00:02Z", "según Python Testing with pytest"),
+        ],
+    )
+    write(
+        wsl / "q" / "b.jsonl",
+        [
+            prompt("2026-12-24T11:00:00Z"),
+            say("2026-12-24T11:00:01Z", tool="mcp__recall__recall_books_search"),
+            prompt("2026-12-24T11:01:00Z"),
+            say("2026-12-24T11:01:01Z", "x"),
+        ],
+    )
+    assert ur.main(["--root", str(win), "--root", str(wsl), "--json"]) == 0
+    s = json.loads(capsys.readouterr().out)
+    assert (s["turns"], s["injections"], s["cited"], s["proactive_searches"]) == (3, 1, 1, 1)
+    assert s["by_root"] == {
+        str(win): {"turns": 1, "injections": 1, "proactive_searches": 0},
+        str(wsl): {"turns": 2, "injections": 0, "proactive_searches": 1},
+    }
+
+
+def test_a_missing_root_fails_instead_of_counting_zero(tmp_path, capsys):
+    write(tmp_path / "ok" / "p" / "a.jsonl", [prompt("2026-12-24T10:00:00Z"), say("2026-12-24T10:00:01Z", "x")])
+    assert ur.main(["--root", str(tmp_path / "ok"), "--root", str(tmp_path / "nope")]) == 1
+    assert "nope" in capsys.readouterr().err
