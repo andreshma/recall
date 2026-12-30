@@ -25,6 +25,12 @@ version is 0.x, a minor release may contain breaking changes; they are marked
 
 ## [Unreleased]
 
+### Added
+
+- Library metadata for 58 more books (agentic coding and MCP, Rust and Python,
+  data engineering: Fabric, Databricks, lakehouses, data products); 316 in
+  total. All are EPUB, so their citations carry chapters but no pages.
+
 ### Changed
 
 - `tools/usefulness_report.py` accepts `--root` more than once and adds the
