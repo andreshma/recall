@@ -61,6 +61,31 @@
     ],
     "lang": "en"
   },
+  "advanced-forecasting-python-korstanje": {
+    "title": "Advanced Forecasting with Python",
+    "author": "Korstanje",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "data"
+    ],
+    "lang": "en"
+  },
+  "advanced-rust-azam": {
+    "title": "Advanced Rust",
+    "author": "Azam",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "agentic-ai-offensive-security-yildirim": {
     "title": "Agentic AI for Offensive Cybersecurity",
     "author": "Yildirim",
@@ -74,6 +99,32 @@
     ],
     "lang": "en"
   },
+  "agentic-coding-claude-code-marco": {
+    "title": "Agentic Coding with Claude Code",
+    "author": "Marco",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "agentic-coding-codex-cli-vaughan": {
+    "title": "Agentic Coding with OpenAI Codex CLI",
+    "author": "Vaughan",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "agentic-design-patterns-gulli": {
     "title": "Agentic Design Patterns",
     "author": "Gulli",
@@ -84,6 +135,19 @@
     "domains": [
       "ai-ml",
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "agentic-software-factory-merced": {
+    "title": "Building the Agentic Software Factory",
+    "author": "Merced, Stemmildt",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "devops-cicd"
     ],
     "lang": "en"
   },
@@ -108,6 +172,19 @@
     "edition": null,
     "domains": [
       "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "ai-agents-harnesses-marco": {
+    "title": "AI Agents & Harnesses Foundations",
+    "author": "Marco",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "architecture"
     ],
     "lang": "en"
   },
@@ -183,6 +260,19 @@
     "edition": null,
     "domains": [
       "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "ai-evals-in-practice-incau": {
+    "title": "AI Evals in Practice",
+    "author": "Incau",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "metadata",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "testing"
     ],
     "lang": "en"
   },
@@ -302,6 +392,19 @@
     ],
     "lang": "en"
   },
+  "airflow-best-practices-intorf": {
+    "title": "Apache Airflow Best Practices",
+    "author": "Intorf et al.",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "devops-cicd"
+    ],
+    "lang": "en"
+  },
   "algorithms-notes-goalkicker": {
     "title": "Algorithms Notes for Professionals",
     "author": "GoalKicker",
@@ -326,6 +429,18 @@
     ],
     "lang": "en"
   },
+  "analytics-engineering-de-wilde": {
+    "title": "Fundamentals of Analytics Engineering",
+    "author": "De Wilde et al.",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data"
+    ],
+    "lang": "en"
+  },
   "applied-ai-cti-fleurat": {
     "title": "Applied AI in Cyber Threat Intelligence",
     "author": "Fleurat, Nowak, Chow",
@@ -335,6 +450,18 @@
     "edition": null,
     "domains": [
       "security",
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "applied-ai-llms-piccinini": {
+    "title": "Applied AI with LLMs",
+    "author": "Piccinini, Ceppellini",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
       "ai-ml"
     ],
     "lang": "en"
@@ -463,6 +590,44 @@
     "domains": [
       "architecture",
       "data"
+    ],
+    "lang": "en"
+  },
+  "beginning-axum-yoon": {
+    "title": "Beginning Axum",
+    "author": "Yoon",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "beginning-chatgpt-python-evelyn": {
+    "title": "Beginning ChatGPT for Python",
+    "author": "Evelyn, Hopkins",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "beyond-code-mcentire": {
+    "title": "Beyond Code",
+    "author": "McEntire",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
     ],
     "lang": "en"
   },
@@ -623,6 +788,32 @@
     "domains": [
       "sre-observability",
       "testing"
+    ],
+    "lang": "en"
+  },
+  "claude-code-beyond-prompt-krause": {
+    "title": "Claude Code Beyond the Prompt",
+    "author": "Krause",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "claude-code-operating-model-huang": {
+    "title": "The Claude Code Operating Model",
+    "author": "Huang",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "leadership-organization"
     ],
     "lang": "en"
   },
@@ -916,11 +1107,50 @@
     ],
     "lang": "en"
   },
+  "data-architecture-data-engineers-jain": {
+    "title": "Data Architecture for Data Engineers",
+    "author": "Jain",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "architecture"
+    ],
+    "lang": "en"
+  },
   "data-contracts-sanderson": {
     "title": "Data Contracts",
     "author": "Sanderson, Freeman",
     "format": "epub",
     "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "architecture"
+    ],
+    "lang": "en"
+  },
+  "data-engineering-azure-databricks-foshin": {
+    "title": "Data Engineering with Azure Databricks",
+    "author": "Foshin et al.",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "cloud"
+    ],
+    "lang": "en"
+  },
+  "data-engineering-best-practices-schiller": {
+    "title": "Data Engineering Best Practices",
+    "author": "Schiller, Larochelle",
+    "format": "epub",
+    "year": 2024,
     "year_source": "copyright",
     "edition": null,
     "domains": [
@@ -942,6 +1172,32 @@
     ],
     "lang": "en"
   },
+  "data-engineering-gcp-wijaya": {
+    "title": "Data Engineering with Google Cloud Platform 2e",
+    "author": "Wijaya",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "data",
+      "cloud"
+    ],
+    "lang": "en"
+  },
+  "data-engineering-scala-spark-tome": {
+    "title": "Data Engineering with Scala and Spark",
+    "author": "Tome et al.",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "data-governance-eryurek": {
     "title": "Data Governance: The Definitive Guide",
     "author": "Eryurek, Gilad, Lakshmanan",
@@ -951,6 +1207,19 @@
     "edition": null,
     "domains": [
       "data"
+    ],
+    "lang": "en"
+  },
+  "data-governance-handbook-batchelder": {
+    "title": "Data Governance Handbook",
+    "author": "Batchelder",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "leadership-organization"
     ],
     "lang": "en"
   },
@@ -967,6 +1236,19 @@
     ],
     "lang": "en"
   },
+  "data-modeling-snowflake-gershkovich": {
+    "title": "Data Modeling with Snowflake 2e",
+    "author": "Gershkovich",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "data",
+      "cloud"
+    ],
+    "lang": "en"
+  },
   "data-quality-fundamentals-moses": {
     "title": "Data Quality Fundamentals",
     "author": "Moses, Gavish, Vorwerck",
@@ -977,6 +1259,19 @@
     "domains": [
       "data",
       "sre-observability"
+    ],
+    "lang": "en"
+  },
+  "data-quality-management-ai-ivanov": {
+    "title": "Data Quality Management with AI",
+    "author": "Ivanov",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "ai-ml"
     ],
     "lang": "en"
   },
@@ -1074,6 +1369,19 @@
     ],
     "lang": "en"
   },
+  "data-strategy-llms-kamal": {
+    "title": "Data Strategy for LLMs",
+    "author": "Kamal, ElHousieny",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "ai-ml"
+    ],
+    "lang": "en"
+  },
   "database-design-solutions-stephens": {
     "title": "Beginning Database Design Solutions 2e",
     "author": "Stephens",
@@ -1137,6 +1445,31 @@
     ],
     "lang": "en"
   },
+  "deep-dive-python-divakaran": {
+    "title": "Deep Dive Python",
+    "author": "Divakaran",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "deep-learning-rust-maleki": {
+    "title": "Deep Learning with Rust",
+    "author": "Maleki",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "defender-for-endpoint-2e-snow": {
     "title": "Microsoft Defender for Endpoint in Depth 2e",
     "author": "Snow, Campbell, Hoyle",
@@ -1159,6 +1492,32 @@
     "edition": "2a",
     "domains": [
       "security"
+    ],
+    "lang": "en"
+  },
+  "definitive-guide-data-integration-bonnefoy": {
+    "title": "The Definitive Guide to Data Integration",
+    "author": "Bonnefoy et al.",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "architecture"
+    ],
+    "lang": "en"
+  },
+  "definitive-guide-microsoft-fabric-maneu": {
+    "title": "The Definitive Guide to Microsoft Fabric",
+    "author": "Maneu et al.",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "metadata",
+    "edition": null,
+    "domains": [
+      "data",
+      "cloud"
     ],
     "lang": "en"
   },
@@ -1314,6 +1673,30 @@
     ],
     "lang": "en"
   },
+  "django-admin-handbook-surbier": {
+    "title": "The Django Admin Handbook",
+    "author": "Surbier",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "django-rest-apis-patil": {
+    "title": "Django REST APIs Demystified",
+    "author": "Patil",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "docker-compose-gkatziouras": {
     "title": "A Developer's Essential Guide to Docker Compose",
     "author": "Gkatziouras",
@@ -1359,6 +1742,19 @@
     "edition": null,
     "domains": [
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "enterprise-vibe-coding-alto": {
+    "title": "Enterprise Vibe Coding for Agentic Engineering",
+    "author": "Alto",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
     ],
     "lang": "en"
   },
@@ -1410,6 +1806,18 @@
     "domains": [
       "architecture",
       "leadership-organization"
+    ],
+    "lang": "en"
+  },
+  "fastapi-web-apps-lathkar": {
+    "title": "High-Performance Web Apps with FastAPI",
+    "author": "Lathkar",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
     ],
     "lang": "en"
   },
@@ -1574,6 +1982,19 @@
     ],
     "lang": "en"
   },
+  "github-copilot-handbook-bos": {
+    "title": "The GitHub Copilot Handbook",
+    "author": "Bos, Pagels",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "gitops-kubernetes": {
     "title": "GitOps and Kubernetes",
     "author": "Yuen et al.",
@@ -1584,6 +2005,18 @@
     "domains": [
       "devops-cicd",
       "cloud"
+    ],
+    "lang": "en"
+  },
+  "graph-engineering-loop-memory-pavlyshyn": {
+    "title": "Graph Engineering: The Loop Memory Model",
+    "author": "Pavlyshyn",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml"
     ],
     "lang": "en"
   },
@@ -1647,6 +2080,19 @@
     "edition": "2a",
     "domains": [
       "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "harness-patterns-agentic-ai-huang": {
+    "title": "Harness Patterns for Agentic AI with Claude Code and Hermes Agent",
+    "author": "Huang, Huang",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "architecture"
     ],
     "lang": "en"
   },
@@ -1772,6 +2218,19 @@
     "domains": [
       "ai-ml",
       "devops-cicd"
+    ],
+    "lang": "en"
+  },
+  "in-memory-analytics-arrow-topol": {
+    "title": "In-Memory Analytics with Apache Arrow 2e",
+    "author": "Topol",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "data",
+      "programming"
     ],
     "lang": "en"
   },
@@ -1976,6 +2435,32 @@
     ],
     "lang": "en"
   },
+  "lakehouses-open-table-formats-mazumdar": {
+    "title": "Engineering Lakehouses with Open Table Formats",
+    "author": "Mazumdar, Govindarajan",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "architecture"
+    ],
+    "lang": "en"
+  },
+  "learn-mcp-python-noring": {
+    "title": "Learn Model Context Protocol with Python",
+    "author": "Noring",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "learning-cloud-security": {
     "title": "Learning Cloud Security",
     "author": "Messier",
@@ -2012,6 +2497,32 @@
     "domains": [
       "security",
       "cloud"
+    ],
+    "lang": "en"
+  },
+  "linux-containers-rust-jain": {
+    "title": "Linux Containers and Virtualization: Utilizing Rust",
+    "author": "Jain",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming",
+      "devops-cicd"
+    ],
+    "lang": "en"
+  },
+  "linux-data-engineers-bhadricha": {
+    "title": "Linux for Data Engineers",
+    "author": "Bhadricha",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "devops-cicd"
     ],
     "lang": "en"
   },
@@ -2066,6 +2577,31 @@
     ],
     "lang": "en"
   },
+  "managing-data-as-product-gioia": {
+    "title": "Managing Data as a Product",
+    "author": "Gioia",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "architecture"
+    ],
+    "lang": "en"
+  },
+  "mastering-algorithms-python-shi": {
+    "title": "Mastering Algorithms with Python",
+    "author": "Shi",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "mastering-api-architecture": {
     "title": "Mastering API Architecture",
     "author": "Gough, Bryant, Auburn",
@@ -2076,6 +2612,19 @@
     "domains": [
       "architecture",
       "cloud"
+    ],
+    "lang": "en"
+  },
+  "mcp-engineering-handbook-pedersen": {
+    "title": "MCP Engineering Handbook",
+    "author": "Pedersen, Morrow",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "architecture"
     ],
     "lang": "en"
   },
@@ -2129,6 +2678,31 @@
     ],
     "lang": "en"
   },
+  "modern-django-lathkar": {
+    "title": "Modern Django Web Development",
+    "author": "Lathkar",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
+  "modern-infrastructure-automation-ondara": {
+    "title": "Modern Infrastructure Automation",
+    "author": "Asiago Ondara",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "devops-cicd",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "monolith-to-microservices-newman": {
     "title": "Monolith to Microservices",
     "author": "Newman",
@@ -2162,6 +2736,19 @@
     "edition": null,
     "domains": [
       "cloud"
+    ],
+    "lang": "en"
+  },
+  "numerical-python-johansson": {
+    "title": "Numerical Python",
+    "author": "Johansson",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming",
+      "data"
     ],
     "lang": "en"
   },
@@ -2202,6 +2789,19 @@
     ],
     "lang": "en"
   },
+  "openai-codex-visual-bible-price": {
+    "title": "OpenAI Codex Visual Bible",
+    "author": "Price",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "programming"
+    ],
+    "lang": "en"
+  },
   "pandas-brain-teasers-tebeka": {
     "title": "Pandas Brain Teasers",
     "author": "Tebeka",
@@ -2237,6 +2837,19 @@
     "edition": null,
     "domains": [
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "polars-cookbook-kakegawa": {
+    "title": "Polars Cookbook",
+    "author": "Kakegawa",
+    "format": "epub",
+    "year": 2024,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "programming"
     ],
     "lang": "en"
   },
@@ -2315,6 +2928,18 @@
     ],
     "lang": "en"
   },
+  "practical-rust-projects-lyu": {
+    "title": "Practical Rust Projects 2e",
+    "author": "Lyu, Rzeznik",
+    "format": "epub",
+    "year": 2023,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "programming"
+    ],
+    "lang": "en"
+  },
   "pragmatic-programmer": {
     "title": "The Pragmatic Programmer 20th Anniv.",
     "author": "Thomas & Hunt",
@@ -2363,6 +2988,19 @@
     "domains": [
       "programming",
       "ai-ml"
+    ],
+    "lang": "en"
+  },
+  "production-ai-agents-web-noring": {
+    "title": "Building Production AI Agents for the Web",
+    "author": "Noring",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "architecture"
     ],
     "lang": "en"
   },
@@ -2463,6 +3101,19 @@
       "data",
       "ai-ml",
       "programming"
+    ],
+    "lang": "en"
+  },
+  "python-engineers-scientists-freitas": {
+    "title": "Python for Engineers and Scientists",
+    "author": "Freitas",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "programming",
+      "data"
     ],
     "lang": "en"
   },
@@ -2654,6 +3305,19 @@
     ],
     "lang": "en"
   },
+  "securing-enterprise-ai-agents-de-vos": {
+    "title": "Securing Enterprise AI Agents",
+    "author": "De Vos",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "security"
+    ],
+    "lang": "en"
+  },
   "security-architecture-hybrid-cloud": {
     "title": "Security Architecture for Hybrid Cloud",
     "author": "Buecker et al.",
@@ -2693,6 +3357,19 @@
     ],
     "lang": "en"
   },
+  "semantic-knowledge-graphs-debellis": {
+    "title": "Designing Semantic Knowledge Graphs",
+    "author": "DeBellis",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "architecture"
+    ],
+    "lang": "en"
+  },
   "semantic-modeling-data-alexopoulos": {
     "title": "Semantic Modeling for Data",
     "author": "Alexopoulos",
@@ -2715,6 +3392,19 @@
     "edition": null,
     "domains": [
       "architecture"
+    ],
+    "lang": "en"
+  },
+  "serverless-etl-aws-glue-sekiyama": {
+    "title": "Serverless ETL and Analytics with AWS Glue",
+    "author": "Sekiyama et al.",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "data",
+      "cloud"
     ],
     "lang": "en"
   },
@@ -2765,6 +3455,19 @@
     "domains": [
       "ux-ui",
       "security"
+    ],
+    "lang": "en"
+  },
+  "snowflake-cookbook-belanger": {
+    "title": "Snowflake Cookbook 2e",
+    "author": "Belanger et al.",
+    "format": "epub",
+    "year": 2025,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "data",
+      "cloud"
     ],
     "lang": "en"
   },
@@ -2904,6 +3607,19 @@
     ],
     "lang": "en"
   },
+  "spec-driven-development-bmad-ferreira": {
+    "title": "Spec-Driven Development with BMAD",
+    "author": "Ferreira",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml",
+      "requirements-analysis"
+    ],
+    "lang": "en"
+  },
   "sql-performance-explained-winand": {
     "title": "SQL Performance Explained",
     "author": "Winand",
@@ -2951,6 +3667,18 @@
     "domains": [
       "ux-ui",
       "programming"
+    ],
+    "lang": "en"
+  },
+  "system-one-decision-models-marco": {
+    "title": "System One Decision Models with Jev",
+    "author": "Marco",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": null,
+    "domains": [
+      "ai-ml"
     ],
     "lang": "en"
   },
@@ -3088,6 +3816,19 @@
     "edition": null,
     "domains": [
       "security"
+    ],
+    "lang": "en"
+  },
+  "trusted-data-platforms-databricks-kukreja": {
+    "title": "Building Trusted Data Platforms with Azure Databricks and GenAI 2e",
+    "author": "Kukreja",
+    "format": "epub",
+    "year": 2026,
+    "year_source": "copyright",
+    "edition": "2a",
+    "domains": [
+      "data",
+      "cloud"
     ],
     "lang": "en"
   },
